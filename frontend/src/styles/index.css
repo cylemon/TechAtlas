@@ -1,0 +1,619 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    "Liberation Mono", "Courier New", monospace;
+
+  --text-title: 18px;
+  --leading-title: 26px;
+  --text-body: 14px;
+  --leading-body: 22px;
+  --text-caption: 12px;
+  --leading-caption: 18px;
+
+  /* Brand lockup only; not part of the three-level content scale. */
+  --brand-wordmark-size: 30px;
+  --brand-wordmark-leading: 38px;
+
+  --radius-chip: 4px;
+  --radius-control: 8px;
+  --radius-panel: 16px;
+  --radius-pill: 9999px;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    overflow: hidden;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button,
+  input {
+    font-family: inherit;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--text-muted);
+    opacity: 1;
+  }
+
+  *:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--bg-canvas), 0 0 0 4px var(--color-brand);
+  }
+
+  body .font-mono {
+    font-family: var(--font-mono);
+    font-feature-settings: "tnum";
+    font-variant-numeric: tabular-nums;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--border-default);
+    border-radius: var(--radius-pill);
+  }
+}
+
+@layer utilities {
+  .text-wordmark {
+    font-size: var(--brand-wordmark-size);
+    line-height: var(--brand-wordmark-leading);
+  }
+
+  .bg-canvas {
+    background-color: var(--bg-canvas);
+  }
+  .bg-surface {
+    background-color: var(--bg-surface);
+  }
+  .bg-subtle {
+    background-color: var(--bg-subtle);
+  }
+  .bg-brand {
+    background-color: var(--color-brand);
+  }
+  .bg-brand:hover {
+    background-color: var(--color-brand-hover);
+  }
+  .text-primary {
+    color: var(--text-primary);
+  }
+  .text-secondary {
+    color: var(--text-secondary);
+  }
+  .text-muted {
+    color: var(--text-muted);
+  }
+  .text-brand {
+    color: var(--color-brand);
+  }
+  .text-verified {
+    color: var(--status-verified);
+  }
+  .text-review {
+    color: var(--status-review);
+  }
+  .text-danger {
+    color: var(--status-danger);
+  }
+  .border-default {
+    border-color: var(--border-default);
+  }
+}
+
+/* 科技风向条目卡：直角矩形，左侧 3px 竖条取条目主题领域色。 */
+.atlas-entry-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.atlas-entry-card:hover {
+  border-color: color-mix(
+    in srgb,
+    var(--border-default) 60%,
+    var(--text-muted)
+  );
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+}
+
+.atlas-entry-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background-color: var(--entry-accent, var(--border-default));
+}
+
+/* 候选领域卡：直角卡片 + 左侧 3px 状态竖条，对齐原型。 */
+.atlas-card,
+.atlas-candidate-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-panel);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.atlas-card:hover,
+.atlas-candidate-card:hover {
+  border-color: color-mix(
+    in srgb,
+    var(--border-default) 60%,
+    var(--text-muted)
+  );
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+}
+
+.atlas-square-cards .atlas-card {
+  border-radius: 0;
+}
+
+.atlas-candidate-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0;
+}
+
+.atlas-candidate-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background-color: var(--candidate-accent, var(--border-default));
+}
+
+.atlas-flat-inset {
+  border-radius: 0;
+}
+
+/* 运行观测暂存列表：容器与行样式对齐原型。 */
+.atlas-staging-group {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-panel);
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+.atlas-staging-row {
+  position: relative;
+  transition: background-color 140ms ease;
+}
+
+.atlas-staging-row:hover {
+  background-color: color-mix(
+    in srgb,
+    var(--bg-canvas) 75%,
+    var(--bg-subtle)
+  );
+}
+
+.atlas-staging-row[data-selected="true"] {
+  background-color: color-mix(
+    in srgb,
+    var(--color-brand) 4%,
+    var(--bg-surface)
+  );
+}
+
+.atlas-staging-row[data-selected="true"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background-color: var(--color-brand);
+}
+
+.atlas-triple-node {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: var(--radius-chip);
+  padding: 2px 8px;
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+  font-weight: 600;
+}
+
+.atlas-triple-node[data-existing="true"] {
+  border: 1px solid var(--border-default);
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+.atlas-triple-node[data-existing="false"] {
+  border: 1px dashed
+    color-mix(in srgb, var(--color-brand) 45%, var(--border-default));
+  background-color: color-mix(
+    in srgb,
+    var(--color-brand) 5%,
+    var(--bg-surface)
+  );
+  color: var(--color-brand);
+}
+
+.atlas-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--border-default);
+  background-color: var(--bg-canvas);
+  border-radius: var(--radius-pill);
+  padding: 2px 9px;
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+  font-weight: 600;
+}
+
+.atlas-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background-color: currentColor;
+  flex-shrink: 0;
+}
+
+@keyframes atlasStatusPulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.85);
+  }
+}
+
+.atlas-live-dot {
+  animation: atlasStatusPulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.atlas-quote-block {
+  border-left: 2px solid
+    color-mix(in srgb, var(--color-brand) 38%, var(--border-default));
+  background-color: color-mix(
+    in srgb,
+    var(--bg-canvas) 75%,
+    var(--bg-subtle)
+  );
+  border-radius: 0 var(--radius-chip) var(--radius-chip) 0;
+  padding: 8px 12px;
+}
+
+/* Tailwind 3.4 不支持对 CSS 变量使用透明度修饰符，这里显式定义。 */
+.atlas-candidate-rejudge {
+  border: 1px solid
+    color-mix(in srgb, var(--color-brand) 35%, transparent);
+  background-color: color-mix(
+    in srgb,
+    var(--color-brand) 5%,
+    transparent
+  );
+}
+
+.atlas-candidate-rejudge:hover:not(:disabled) {
+  background-color: color-mix(
+    in srgb,
+    var(--color-brand) 10%,
+    transparent
+  );
+}
+
+.provider-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  color: var(--text-primary);
+  background: transparent;
+}
+
+.provider-icon svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.provider-icon-sm {
+  width: 18px;
+  height: 18px;
+}
+
+.toast-enter {
+  animation: toastEnter 160ms ease-out;
+}
+
+@keyframes toastEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.graph-drawer-enter {
+  animation: graphDrawerEnter 180ms ease-out;
+}
+
+@keyframes graphDrawerEnter {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* Atlas floating ball — glossy orb. Every color comes from the active theme's
+   --orb-* tokens. The drop shadow matches the dialog's shadow-2xl elevation;
+   the pulse only animates the outer halo, never the drop shadow. */
+@keyframes atlasPulse {
+  0% {
+    box-shadow: 0 0 0 0 var(--orb-pulse-color);
+  }
+  70% {
+    box-shadow: 0 0 0 14px var(--orb-pulse-color-fade);
+  }
+  100% {
+    box-shadow: 0 0 0 0 var(--orb-pulse-color-fade);
+  }
+}
+
+.atlas-ball-pulse::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  animation: atlasPulse 2.545s infinite;
+}
+
+/* Outer disc */
+.atlas-orb {
+  background: var(--orb-outer-bg);
+}
+
+/* Inset glowing rim ring */
+.atlas-orb-ring {
+  position: absolute;
+  inset: 5px;
+  padding: 1px;
+  border-radius: inherit;
+  background: var(--orb-ring-bg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  filter: var(--orb-ring-glow);
+  pointer-events: none;
+}
+
+/* Glass sphere inside the rim */
+.atlas-orb-sphere {
+  position: absolute;
+  inset: 5px;
+  border-radius: inherit;
+  overflow: hidden;
+  background: var(--orb-sphere-bg);
+  box-shadow: var(--orb-sphere-shadow);
+}
+
+/* Specular highlight bubble at the upper left */
+.atlas-orb-gloss {
+  position: absolute;
+  left: 3%;
+  top: 1%;
+  width: 66%;
+  height: 52%;
+  border-radius: 9999px;
+  transform: rotate(-25deg);
+  background: var(--orb-gloss-bg);
+  filter: blur(0.6px);
+  pointer-events: none;
+}
+
+.atlas-orb-mark {
+  height: 38px;
+  width: 38px;
+  filter: var(--orb-mark-glow);
+}
+
+body.atlas-dialog-dragging,
+body.atlas-dialog-dragging * {
+  cursor: grabbing !important;
+  user-select: none !important;
+}
+
+.atlas-dialog {
+  min-width: min(560px, calc(100vw - 32px));
+  min-height: min(420px, calc(100vh - 32px));
+}
+
+.atlas-dialog-sidebar-collapsed {
+  min-width: min(420px, calc(100vw - 32px));
+}
+
+body.atlas-dialog-resizing,
+body.atlas-dialog-resizing * {
+  cursor: inherit !important;
+  user-select: none !important;
+}
+
+.atlas-resize-corner::after {
+  content: "";
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid var(--text-muted);
+  border-bottom: 1.5px solid var(--text-muted);
+  border-bottom-right-radius: 2px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+
+.atlas-resize-corner:hover::after {
+  opacity: 0.7;
+}
+
+/* Atlas assistant Markdown rendering */
+.atlas-markdown {
+  color: var(--text-secondary);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  overflow-wrap: anywhere;
+}
+
+.atlas-markdown > :first-child {
+  margin-top: 0;
+}
+
+.atlas-markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.atlas-markdown p,
+.atlas-markdown ul,
+.atlas-markdown ol,
+.atlas-markdown blockquote,
+.atlas-markdown pre,
+.atlas-markdown .atlas-markdown-table {
+  margin: 0.6em 0;
+}
+
+.atlas-markdown h1,
+.atlas-markdown h2,
+.atlas-markdown h3,
+.atlas-markdown h4 {
+  margin: 0.9em 0 0.4em;
+  color: var(--text-primary);
+  font-size: var(--text-title);
+  line-height: var(--leading-title);
+  font-weight: 700;
+}
+
+.atlas-markdown h2,
+.atlas-markdown h3,
+.atlas-markdown h4 {
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+}
+
+.atlas-markdown ul,
+.atlas-markdown ol {
+  padding-left: 1.4em;
+}
+
+.atlas-markdown ul {
+  list-style: disc;
+}
+
+.atlas-markdown ol {
+  list-style: decimal;
+}
+
+.atlas-markdown li + li {
+  margin-top: 0.25em;
+}
+
+.atlas-markdown blockquote {
+  border-left: 3px solid var(--border-default);
+  padding-left: 0.8em;
+  color: var(--text-muted);
+}
+
+.atlas-markdown code {
+  border-radius: var(--radius-chip);
+  background: var(--bg-subtle);
+  padding: 0.1em 0.35em;
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
+}
+
+.atlas-markdown pre {
+  overflow-x: auto;
+  border-radius: var(--radius-control);
+  background: var(--bg-subtle);
+  padding: 0.75em 0.9em;
+}
+
+.atlas-markdown pre code {
+  background: transparent;
+  padding: 0;
+  font-size: var(--text-caption);
+}
+
+.atlas-markdown-table {
+  overflow-x: auto;
+}
+
+.atlas-markdown table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-body);
+}
+
+.atlas-markdown th,
+.atlas-markdown td {
+  border: 1px solid var(--border-default);
+  padding: 0.4em 0.6em;
+  text-align: left;
+  vertical-align: top;
+}
+
+.atlas-markdown th {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.atlas-markdown hr {
+  margin: 1em 0;
+  border: 0;
+  border-top: 1px solid var(--border-default);
+}

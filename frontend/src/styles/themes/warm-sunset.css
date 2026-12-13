@@ -1,0 +1,143 @@
+/* Warm Sunset — the current TechAtlas color scheme.
+   Every theme owns one block like this; adding a theme means adding a sibling
+   file using `html[data-theme="<id>"] { ... }` with the same token list, plus a
+   registry entry, not touching components. */
+
+:root,
+html[data-theme="warm-sunset"] {
+  /* Surfaces and text */
+  --bg-canvas: #faf5f0;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f6eee7;
+  --border-default: #eadfd6;
+  --text-primary: #16161d;
+  --text-secondary: #57534e;
+  --text-muted: #a8a29e;
+
+  /* Sidebar: warm peach rail */
+  --sidebar-bg: #fce9d8;
+  --sidebar-bg-hover: #f9e1ce;
+  --sidebar-bg-active: #f5d9c2;
+  --sidebar-text: #2c0b28;
+  --sidebar-text-secondary: #6b5a60;
+  --sidebar-text-muted: #746469;
+  --sidebar-text-active: #2c0b28;
+  --sidebar-accent: #d6450f;
+  --sidebar-border: #efd2bc;
+
+  /* Brand and actionable accent */
+  --color-brand: #e8531e;
+  --color-brand-hover: #c94112;
+  --color-accent: #2563eb;
+  --color-accent-soft: #dbeafe;
+  --color-accent-soft-hover: #eff6ff;
+  --text-on-solid: #ffffff;
+
+  /* Status */
+  --status-verified: #059669;
+  --status-review: #d97706;
+  --status-danger: #e11d48;
+  --status-danger-soft: #fef2f2;
+  --status-danger-soft-hover: #fee2e2;
+  --status-inferred: #7c3aed;
+
+  /* Graph canvas */
+  --graph-edge: #78716c;
+  --graph-label-bg: rgba(255, 255, 255, 0.92);
+
+  /* Entity types */
+  --entity-concept-fill: #e0f2fe;
+  --entity-concept-text: #0369a1;
+  --entity-concept-badge: #bae6fd;
+  --entity-concept-badge-text: #0284c7;
+  --entity-technique-fill: #eef2ff;
+  --entity-technique-text: #3730a3;
+  --entity-technique-badge: #c7d2fe;
+  --entity-technique-badge-text: #4338ca;
+  --entity-tool-fill: #ccfbf1;
+  --entity-tool-text: #115e59;
+  --entity-tool-badge: #99f6e4;
+  --entity-tool-badge-text: #0f766e;
+  --entity-application-fill: #fef3c7;
+  --entity-application-text: #92400e;
+  --entity-application-badge: #fde68a;
+  --entity-application-badge-text: #b45309;
+  --entity-benchmark-fill: #ffe4e6;
+  --entity-benchmark-text: #9f1239;
+  --entity-benchmark-badge: #fecdd3;
+  --entity-benchmark-badge-text: #be123c;
+  --entity-custom-fill: #f3e8ff;
+  --entity-custom-text: #6b21a8;
+  --entity-custom-badge: #e9d5ff;
+  --entity-custom-badge-text: #7e22ce;
+  --entity-domain-fill: #f04817;
+  --entity-domain-text: #fff7ed;
+  --entity-domain-badge: #ffc000;
+  --entity-domain-badge-text: #241123;
+
+  /* Overlays, tooltip and brand mark */
+  --tooltip-bg: #0f172a;
+  --tooltip-text: #f8fafc;
+  --overlay-scrim: rgba(0, 0, 0, 0.4);
+  --brand-mark-ink: #2c0b28;
+  --brand-mark-primary: #f04817;
+  --brand-mark-accent: #ffc000;
+
+  --shadow-float: 0 8px 24px rgba(22, 22, 29, 0.08);
+  --shadow-tooltip: 0 4px 16px rgba(0, 0, 0, 0.25);
+
+  /* Atlas floating orb */
+  --orb-outer-bg: var(--sidebar-bg);
+  --orb-ring-bg: linear-gradient(
+    135deg,
+    #ffe8ae 0%,
+    #ffcc74 20%,
+    #ff9a47 48%,
+    #ff7a31 72%,
+    #ff9c4f 100%
+  );
+  --orb-ring-glow:
+    drop-shadow(0 0 2px rgba(255, 138, 49, 0.85))
+    drop-shadow(0 0 5px rgba(255, 90, 20, 0.35));
+  --orb-sphere-bg:
+    radial-gradient(
+      circle at 52% 56%,
+      rgba(255, 138, 74, 0.14) 0%,
+      rgba(255, 138, 74, 0.05) 34%,
+      rgba(255, 138, 74, 0) 58%
+    ),
+    radial-gradient(
+      circle at 74% 74%,
+      rgba(150, 88, 48, 0.14) 0%,
+      rgba(150, 88, 48, 0.05) 34%,
+      rgba(150, 88, 48, 0) 55%
+    ),
+    radial-gradient(
+      ellipse 14% 28% at 91% 44%,
+      rgba(255, 255, 255, 0.4) 0%,
+      rgba(255, 255, 255, 0) 70%
+    ),
+    radial-gradient(circle at 50% 34%, #fff7ee 0%, var(--sidebar-bg) 52%, #f5d8c2 100%);
+  --orb-sphere-shadow:
+    inset 0 0 7px rgba(255, 126, 56, 0.22),
+    inset 0 2px 4px rgba(255, 255, 255, 0.55),
+    inset 0 -4px 8px rgba(140, 78, 40, 0.18);
+  --orb-gloss-bg: radial-gradient(
+    ellipse at 36% 42%,
+    rgba(255, 254, 250, 0.75) 0%,
+    rgba(255, 250, 244, 0.5) 32%,
+    rgba(255, 244, 234, 0.18) 62%,
+    rgba(255, 244, 234, 0) 78%
+  );
+  --orb-pulse-color: rgba(255, 122, 38, 0.5);
+  --orb-pulse-color-fade: rgba(255, 122, 38, 0);
+  --orb-mark-glow:
+    drop-shadow(0 0 1.5px rgba(255, 122, 40, 0.6))
+    drop-shadow(0 0 4px rgba(255, 122, 40, 0.22));
+  --orb-mark-leg-1: #ff7231;
+  --orb-mark-leg-2: #e8491d;
+  --orb-mark-ribbon-1: #ffd83c;
+  --orb-mark-ribbon-2: #ffc019;
+  --orb-mark-ribbon-3: #ffa008;
+  --orb-mark-base: #331530;
+}

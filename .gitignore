@@ -221,3 +221,24 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# TechAtlas local runtime state
+backend/data/
+*.db
+*.db-wal
+*.db-shm
+
+# Static showcase build output
+_site/
+
+# Personal planning notes: excluded from the published repository
+docs/00-人生主线与思想梳理.md
+
+# Node / frontend
+node_modules/
+npm-debug.log*
+frontend/.vite/
+
+# Build/test caches
+.pytest_cache/
+*.tsbuildinfo

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="warm-sunset">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script>
+      try {
+        var storedTheme = window.localStorage.getItem("techatlas.theme");
+        if (storedTheme) {
+          document.documentElement.dataset.theme = storedTheme;
+        }
+      } catch {
+        // Keep the default theme from the html element.
+      }
+    </script>
+    <title>TechAtlas</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
