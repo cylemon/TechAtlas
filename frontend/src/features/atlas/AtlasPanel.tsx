@@ -62,13 +62,14 @@ interface DialogSize {
 
 type ResizeEdge = "right" | "top" | "bottom" | "bottom-right";
 
-const BALL_POS_KEY = "techatlas_atlas_pos";
+const LEGACY_BALL_POS_KEY = "techatlas_atlas_pos";
 const DIALOG_POS_KEY = "techatlas_atlas_dialog_pos";
 const DIALOG_SIZE_KEY = "techatlas_atlas_dialog_size";
 const SIDEBAR_COLLAPSED_KEY = "techatlas_atlas_sidebar_collapsed";
 const BALL_SIZE = 56;
 const BALL_MARGIN = 10;
 const BALL_GAP = 14;
+const BALL_SIDEBAR_GAP = 40;
 const DRAG_THRESHOLD = 4;
 const DIALOG_MIN_WIDTH_EXPANDED = 560;
 const DIALOG_MIN_WIDTH_COLLAPSED = 420;
@@ -98,6 +99,21 @@ function clampBallPoint(point: Point): Point {
       Math.max(BALL_MARGIN, window.innerHeight - BALL_SIZE - BALL_GAP),
     ),
   };
+}
+
+// The ball's initial anchor is measured from the app sidebar toggle: its
+// center sits on the sidebar's right edge and on the dot that vertically
+// centers the toggle. The ball keeps a fixed gap from that edge.
+function measureSidebarBallAnchor(): Point | null {
+  const toggle = document.querySelector<HTMLElement>(
+    "[data-app-sidebar-toggle]",
+  );
+  if (!toggle) return null;
+  const rect = toggle.getBoundingClientRect();
+  return clampBallPoint({
+    x: rect.left + rect.width / 2 + BALL_SIDEBAR_GAP,
+    y: rect.top + rect.height / 2 - BALL_SIZE / 2,
+  });
 }
 
 function readStoredPoint(key: string): Point | null {
@@ -210,10 +226,7 @@ export function AtlasPanel({
   const [toolStatus, setToolStatus] = useState<string | null>(null);
   const [inputMultiline, setInputMultiline] = useState(false);
   const [deletingSession, setDeletingSession] = useState(false);
-  const [ballPos, setBallPos] = useState<Point | null>(() => {
-    const stored = readStoredPoint(BALL_POS_KEY);
-    return stored ? clampBallPoint(stored) : null;
-  });
+  const [ballPos, setBallPos] = useState<Point | null>(null);
   const [dialogPos, setDialogPos] = useState<Point | null>(() =>
     readStoredPoint(DIALOG_POS_KEY),
   );
@@ -246,6 +259,7 @@ export function AtlasPanel({
   const timelineRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const ballPosRef = useRef<Point | null>(ballPos);
+  const ballMovedRef = useRef(false);
   const dialogPosRef = useRef<Point | null>(dialogPos);
   const dialogSizeRef = useRef<DialogSize | null>(dialogSize);
   const sidebarCollapsedRef = useRef(sidebarCollapsed);
@@ -536,6 +550,40 @@ export function AtlasPanel({
     ballPosRef.current = ballPos;
   }, [ballPos]);
 
+  // Every load / refresh resets the ball to the sidebar anchor. Dragging only
+  // lasts for the current session, so no coordinates are persisted anymore.
+  useLayoutEffect(() => {
+    const anchor = measureSidebarBallAnchor();
+    if (!anchor) return;
+    ballPosRef.current = anchor;
+    setBallPos(anchor);
+    try {
+      window.localStorage.removeItem(LEGACY_BALL_POS_KEY);
+    } catch {
+      // Ignore storage failures.
+    }
+  }, []);
+
+  // Keep the untouched ball anchored to the sidebar edge as it collapses,
+  // expands, or the viewport height changes.
+  useEffect(() => {
+    if (typeof ResizeObserver === "undefined") return;
+    const toggle = document.querySelector<HTMLElement>(
+      "[data-app-sidebar-toggle]",
+    );
+    const sidebar = toggle?.closest("aside");
+    if (!sidebar) return;
+    const observer = new ResizeObserver(() => {
+      if (ballMovedRef.current) return;
+      const anchor = measureSidebarBallAnchor();
+      if (!anchor) return;
+      ballPosRef.current = anchor;
+      setBallPos(anchor);
+    });
+    observer.observe(sidebar);
+    return () => observer.disconnect();
+  }, []);
+
   useEffect(() => {
     dialogPosRef.current = dialogPos;
   }, [dialogPos]);
@@ -666,6 +714,7 @@ export function AtlasPanel({
         const dy = event.clientY - ballDrag.startY;
         if (Math.hypot(dx, dy) > DRAG_THRESHOLD) ballDrag.moved = true;
         if (ballDrag.moved) {
+          ballMovedRef.current = true;
           const next = clampBallPoint({
             x: ballDrag.originX + dx,
             y: ballDrag.originY + dy,
@@ -765,16 +814,6 @@ export function AtlasPanel({
 
     const handleMouseUp = () => {
       if (ballDragRef.current) {
-        if (ballDragRef.current.moved && ballPosRef.current) {
-          try {
-            window.localStorage.setItem(
-              BALL_POS_KEY,
-              JSON.stringify(ballPosRef.current),
-            );
-          } catch {
-            // Ignore storage failures.
-          }
-        }
         ballDragRef.current = null;
       }
 

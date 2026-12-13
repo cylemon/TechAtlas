@@ -794,7 +794,7 @@ export function DomainEvolutionPage({
               尚未创建关注领域
             </p>
             <p className="mt-1 text-caption leading-relaxed text-muted">
-              双击右下角 Atlas 悬浮球，描述你想持续追踪的方向。Atlas 会创建候选卡，你在候选领域确认后才会创建领域。
+              双击 Atlas 悬浮球，描述你想持续追踪的方向。Atlas 会创建候选卡，你在候选领域确认后才会创建领域。
             </p>
           </div>
         ) : (

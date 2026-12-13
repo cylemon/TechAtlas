@@ -1528,7 +1528,6 @@
       briefingDomain: "techatlas.prototype.briefingDomain",
       briefingScope: "techatlas.prototype.briefingScope",
       mainSidebar: "techatlas.prototype.mainSidebarCollapsed",
-      atlasBallPos: "techatlas.prototype.atlasBallPos",
     };
 
     const THEMES = [
@@ -4314,7 +4313,7 @@
         return `
           <div class="atlas-card p-6">
             <p class="text-body font-semibold text-primary">尚未创建关注领域</p>
-            <p class="mt-1 text-caption leading-relaxed text-muted">双击右下角 Atlas 悬浮球，描述你想持续追踪的方向。Atlas 会创建候选卡，你在候选领域确认后才会创建领域。</p>
+            <p class="mt-1 text-caption leading-relaxed text-muted">双击 Atlas 悬浮球，描述你想持续追踪的方向。Atlas 会创建候选卡，你在候选领域确认后才会创建领域。</p>
           </div>
         `;
       }
@@ -6977,7 +6976,7 @@
         <div class="space-y-4">
           <p class="text-caption text-muted">通过判断的领域提案会在这里等待确认；判断通过前不会创建候选。确认创建前可点击“查看”编辑名称、定义与信源，忽略会彻底删除候选与判断记录。</p>
           ${visible.length === 0
-            ? `<div class="atlas-card p-6"><p class="text-body font-semibold text-primary">暂无待确认候选领域</p><p class="mt-1 text-caption leading-relaxed text-muted">双击右下角 Atlas 悬浮球，描述想持续追踪的方向；Atlas 会先做联网核验与领域判断，通过后才会出现在这里。</p></div>`
+            ? `<div class="atlas-card p-6"><p class="text-body font-semibold text-primary">暂无待确认候选领域</p><p class="mt-1 text-caption leading-relaxed text-muted">双击 Atlas 悬浮球，描述想持续追踪的方向；Atlas 会先做联网核验与领域判断，通过后才会出现在这里。</p></div>`
             : `<div class="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 xl:grid-cols-3">${visible.map(candidateCardHtml).join("")}</div>`}
         </div>
       `;
@@ -12485,6 +12484,7 @@
     const ATLAS_BALL_SIZE = 56;
     const ATLAS_BALL_MARGIN = 10;
     const ATLAS_BALL_GAP = 14;
+    const ATLAS_BALL_SIDEBAR_GAP = 40;
 
     function clampAtlasBallPoint(point) {
       return {
@@ -12511,32 +12511,32 @@
       container.style.bottom = "auto";
     }
 
-    function readStoredAtlasBallPoint() {
-      try {
-        const raw = window.localStorage.getItem(STORAGE.atlasBallPos);
-        if (!raw) return null;
-        const parsed = JSON.parse(raw);
-        if (
-          parsed &&
-          typeof parsed === "object" &&
-          typeof parsed.x === "number" &&
-          typeof parsed.y === "number"
-        ) {
-          return { x: parsed.x, y: parsed.y };
-        }
-      } catch (error) {
-        /* ignore malformed persisted positions */
-      }
-      return null;
+    // The ball resets to the sidebar anchor on load: its center is vertically
+    // aligned with the sidebar toggle and it keeps a fixed gap from the
+    // sidebar's right edge.
+    function getAtlasBallAnchorPoint() {
+      const toggle = document.getElementById("mainSidebarToggleBtn");
+      if (!toggle) return null;
+      const rect = toggle.getBoundingClientRect();
+      return clampAtlasBallPoint({
+        x: rect.left + rect.width / 2 + ATLAS_BALL_SIDEBAR_GAP,
+        y: rect.top + rect.height / 2 - ATLAS_BALL_SIZE / 2,
+      });
     }
 
-    // A persisted drag position replaces the default corner, including across
-    // reloads.
-    function restoreAtlasBallPosition() {
-      const stored = readStoredAtlasBallPoint();
-      if (!stored) return;
-      atlasBallManuallyMoved = true;
-      applyAtlasBallPoint(stored);
+    function positionAtlasBallAtAnchor() {
+      if (atlasBallManuallyMoved) return;
+      const anchor = getAtlasBallAnchorPoint();
+      if (anchor) applyAtlasBallPoint(anchor);
+    }
+
+    // Keep the untouched ball anchored to the sidebar edge as it collapses,
+    // expands, or the viewport height changes.
+    function observeAtlasBallSidebarAnchor() {
+      const sidebar = document.getElementById("mainSidebar");
+      if (!sidebar || typeof window.ResizeObserver === "undefined") return;
+      const observer = new ResizeObserver(positionAtlasBallAtAnchor);
+      observer.observe(sidebar);
     }
 
     function reclampAtlasBallPosition() {
@@ -12702,16 +12702,6 @@
         resizeAtlasChatInput();
       }
       if (atlasBallDragState) {
-        if (atlasBallDragState.moved) {
-          const container = document.getElementById("atlasBallContainer");
-          if (container) {
-            const rect = container.getBoundingClientRect();
-            writeStorage(
-              STORAGE.atlasBallPos,
-              JSON.stringify({ x: rect.left, y: rect.top }),
-            );
-          }
-        }
         atlasBallDragState = null;
       }
     }
@@ -12829,7 +12819,8 @@
             ? firstActiveDomain.id
             : null;
       renderSidebar();
-      restoreAtlasBallPosition();
+      positionAtlasBallAtAnchor();
+      observeAtlasBallSidebarAnchor();
       switchView(state.view);
       bindGlobalEvents();
       updateAtlasModelLabel();

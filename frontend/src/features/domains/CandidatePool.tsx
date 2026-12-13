@@ -735,7 +735,7 @@ export function CandidatePool({
             暂无待确认候选领域
           </p>
           <p className="mt-1 text-caption leading-relaxed text-muted">
-            双击右下角 Atlas 悬浮球，描述想持续追踪的方向；Atlas 会先做联网核验与领域判断，通过后才会出现在这里。
+            双击 Atlas 悬浮球，描述想持续追踪的方向；Atlas 会先做联网核验与领域判断，通过后才会出现在这里。
           </p>
         </div>
       ) : (

@@ -259,6 +259,7 @@ export function App() {
       >
         <button
           type="button"
+          data-app-sidebar-toggle
           onClick={() => setSidebarCollapsed((value) => !value)}
           title={sidebarCollapsed ? "展开侧边栏" : "收起侧边栏"}
           aria-label={sidebarCollapsed ? "展开侧边栏" : "收起侧边栏"}
