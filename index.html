@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TechAtlas · AI 科研与商业参谋系统</title>
+  <meta name="description" content="TechAtlas 是本地优先的 AI 科研与商业参谋系统：持续追踪关注领域的最新技术进展，从信源与对话中汇集有价值的技术情报，经归一化查重、联网核验与类型化判断形成候选，确认后写入可追溯的知识图谱。" />
+  <meta property="og:title" content="TechAtlas · AI 科研与商业参谋系统" />
+  <meta property="og:description" content="追踪技术前沿，看清技术演进。在线交互演示与产品说明。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://cylemon.github.io/TechAtlas/" />
+  <meta property="og:image" content="https://cylemon.github.io/TechAtlas/assets/graph.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="canonical" href="https://cylemon.github.io/TechAtlas/" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'%3E%3Crect width='32' height='32' rx='7' fill='%23FAF5F0'/%3E%3Cpath d='M16 2.5L3.5 29H9.2L18.6 8.2L16 2.5Z' fill='%23241123'/%3E%3Cpath d='M18.6 8.2L28.5 29H22.8L16 13.8L18.6 8.2Z' fill='%23E8531E'/%3E%3Cpath d='M9.2 29L26.2 17.5L25.2 15.2L12.3 22.4L9.2 29Z' fill='%23FBBF04'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+
+      --text-display: clamp(40px, 5.4vw, 62px);
+      --text-h2: 30px;
+      --text-title: 18px;
+      --text-body: 14px;
+      --text-caption: 12px;
+
+      --bg-canvas: #FAF5F0;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #F6EEE7;
+      --bg-deep: #241123;
+      --border-default: #EADFD6;
+      --border-strong: #DCCBBE;
+      --text-primary: #16161D;
+      --text-secondary: #57534E;
+      --text-muted: #746469;
+      --color-brand: #E8531E;
+      --color-brand-deep: #C94112;
+      --color-accent: #FBBF04;
+      --color-verified: #059669;
+      --color-inferred: #7C3AED;
+      --color-blue: #2563EB;
+
+      --radius-chip: 4px;
+      --radius-control: 8px;
+      --radius-panel: 16px;
+      --radius-pill: 9999px;
+
+      --shadow-panel: 0 18px 50px -24px rgba(36, 17, 35, 0.28);
+      --shadow-float: 0 24px 70px -26px rgba(36, 17, 35, 0.38);
+      --max-width: 1180px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: var(--text-body);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+    img { display: block; max-width: 100%; }
+    a { color: inherit; }
+    button { font: inherit; }
+    ::selection { background: rgba(232, 83, 30, 0.18); }
+
+    .wrap { width: min(var(--max-width), calc(100% - 48px)); margin: 0 auto; }
+    .skip-link {
+      position: absolute; left: -9999px; top: 12px; z-index: 100;
+      background: var(--bg-deep); color: #fff; padding: 8px 14px; border-radius: var(--radius-control);
+    }
+    .skip-link:focus { left: 12px; }
+    :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 3px; }
+
+    /* ---------- header ---------- */
+    .site-header {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(250, 245, 240, 0.86);
+      border-bottom: 1px solid rgba(234, 223, 214, 0.72);
+      backdrop-filter: blur(14px);
+    }
+    .site-header .wrap {
+      display: flex; align-items: center; justify-content: space-between; gap: 24px;
+      min-height: 68px;
+    }
+    .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; }
+    .brand svg { width: 34px; height: 34px; flex: none; }
+    .brand-wordmark { font-size: var(--text-title); letter-spacing: -0.02em; }
+    .brand-wordmark strong { font-weight: 700; }
+    .brand-wordmark span { color: var(--color-brand); font-weight: 600; }
+    .nav { display: flex; align-items: center; gap: 26px; }
+    .nav a {
+      color: var(--text-secondary); text-decoration: none; font-size: var(--text-body);
+      padding: 6px 0; border-bottom: 2px solid transparent; transition: color .18s ease, border-color .18s ease;
+    }
+    .nav a:hover { color: var(--text-primary); border-color: var(--color-brand); }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 40px; padding: 0 18px; border-radius: var(--radius-control);
+      border: 1px solid transparent; text-decoration: none; font-size: var(--text-body);
+      font-weight: 600; cursor: pointer; transition: transform .18s ease, background .18s ease, border-color .18s ease, color .18s ease;
+      white-space: nowrap;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary { background: var(--color-brand); color: #fff; box-shadow: 0 10px 24px -14px rgba(232, 83, 30, .8); }
+    .btn-primary:hover { background: var(--color-brand-deep); }
+    .btn-ghost { background: transparent; color: var(--text-primary); border-color: var(--border-default); }
+    .btn-ghost:hover { border-color: var(--border-strong); background: var(--bg-surface); }
+    .btn-small { min-height: 34px; padding: 0 14px; font-size: var(--text-caption); }
+
+    /* ---------- shared ---------- */
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 8px;
+      color: var(--color-brand-deep); font-size: var(--text-caption); font-weight: 700;
+      letter-spacing: .08em; text-transform: uppercase;
+    }
+    .eyebrow::before { content: ""; width: 22px; height: 1px; background: var(--color-brand); }
+    .section { padding: 92px 0; }
+    .section-head { max-width: 760px; }
+    .section-head h2 {
+      margin: 12px 0 0; font-size: var(--text-h2); line-height: 1.24; letter-spacing: -0.03em;
+    }
+    .section-head p { margin: 14px 0 0; color: var(--text-secondary); font-size: var(--text-title); line-height: 1.7; }
+    .muted { color: var(--text-muted); }
+    .mono { font-family: var(--font-mono); }
+    .accent { color: var(--color-brand); }
+    .nowrap { white-space: nowrap; }
+    .rule { height: 1px; background: var(--border-default); border: 0; margin: 0; }
+
+    /* ---------- hero ---------- */
+    .hero { position: relative; overflow: hidden; padding: 74px 0 84px; }
+    .hero::before {
+      content: ""; position: absolute; inset: -20% -10% auto; height: 780px; pointer-events: none;
+      background:
+        radial-gradient(46% 52% at 78% 24%, rgba(251, 191, 4, .20), transparent 66%),
+        radial-gradient(44% 48% at 20% 12%, rgba(232, 83, 30, .13), transparent 68%),
+        radial-gradient(40% 44% at 62% 78%, rgba(37, 99, 235, .07), transparent 70%);
+    }
+    .hero-grid { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.06fr); gap: 56px; align-items: center; }
+    .hero-copy h1 { margin: 18px 0 0; font-size: var(--text-display); line-height: 1.06; letter-spacing: -0.045em; }
+    .hero-copy h1 em { font-style: normal; color: var(--color-brand); white-space: nowrap; }
+    .hero-lead { margin: 22px 0 0; max-width: 590px; color: var(--text-secondary); font-size: var(--text-title); line-height: 1.78; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+    .hero-note { margin: 14px 0 0; color: var(--text-muted); font-size: var(--text-caption); }
+    .hero-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; margin: 42px 0 0; padding: 22px 0 0; border-top: 1px solid var(--border-default); }
+    .stat strong { display: block; font-family: var(--font-mono); font-size: var(--text-title); letter-spacing: -0.02em; }
+    .stat span { display: block; margin-top: 3px; color: var(--text-muted); font-size: var(--text-caption); line-height: 1.4; }
+
+    .hero-visual { position: relative; }
+    .hero-visual::before {
+      content: ""; position: absolute; inset: 12% -8% -10% 8%;
+      background: linear-gradient(135deg, rgba(232, 83, 30, .16), rgba(251, 191, 4, .12));
+      border-radius: 28px; transform: rotate(2.4deg); filter: blur(1px);
+    }
+    .browser {
+      position: relative; overflow: hidden; border-radius: 18px; border: 1px solid rgba(220, 203, 190, .9);
+      background: var(--bg-surface); box-shadow: var(--shadow-float);
+    }
+    .browser-bar { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border-bottom: 1px solid var(--border-default); background: #FFFDFB; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: #E7DAD0; }
+    .dot:first-child { background: #F2A48A; }
+    .dot:nth-child(2) { background: #F6CE7E; }
+    .dot:nth-child(3) { background: #A7D8B9; }
+    .browser-url {
+      flex: 1; margin-left: 8px; padding: 3px 10px; border-radius: var(--radius-pill);
+      background: var(--bg-subtle); color: var(--text-muted); font-family: var(--font-mono); font-size: var(--text-caption);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .browser img { width: 100%; height: auto; }
+    .hero-badge {
+      position: absolute; right: 18px; top: 58px; padding: 6px 10px; border-radius: var(--radius-pill);
+      background: var(--bg-deep); color: #fff; font-size: var(--text-caption); box-shadow: var(--shadow-panel);
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .hero-badge i { width: 6px; height: 6px; border-radius: 50%; background: var(--color-accent); display: inline-block; }
+
+    /* ---------- value ---------- */
+    .value-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 34px; }
+    .value-card {
+      padding: 22px; border: 1px solid var(--border-default); border-radius: var(--radius-panel);
+      background: rgba(255, 255, 255, .7);
+    }
+    .value-card .index { font-family: var(--font-mono); font-size: var(--text-caption); color: var(--color-brand); }
+    .value-card h3 { margin: 12px 0 0; font-size: var(--text-title); line-height: 1.4; }
+    .value-card p { margin: 8px 0 0; color: var(--text-secondary); font-size: var(--text-body); line-height: 1.7; }
+
+    /* ---------- features ---------- */
+    .features-section { padding-top: 20px; }
+    .feature-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; margin-top: 38px; }
+    .feature {
+      display: flex; flex-direction: column; overflow: hidden;
+      background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-panel);
+      box-shadow: 0 12px 34px -30px rgba(36, 17, 35, .35);
+    }
+    .feature-media { position: relative; overflow: hidden; border-bottom: 1px solid var(--border-default); background: var(--bg-subtle); }
+    .feature-media img { width: 100%; height: auto; transition: transform .5s ease; }
+    .feature:hover .feature-media img { transform: scale(1.012); }
+    .feature-media .tag {
+      position: absolute; left: 14px; top: 14px; padding: 5px 9px; border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, .92); color: var(--text-secondary); font-size: var(--text-caption);
+      border: 1px solid rgba(234, 223, 214, .9); backdrop-filter: blur(6px);
+    }
+    .feature-body { padding: 24px 24px 26px; }
+    .feature-kicker { color: var(--color-brand-deep); font-family: var(--font-mono); font-size: var(--text-caption); letter-spacing: .04em; }
+    .feature h3 { margin: 8px 0 0; font-size: var(--text-title); line-height: 1.4; }
+    .feature p { margin: 9px 0 0; color: var(--text-secondary); line-height: 1.72; }
+    .feature ul { margin: 14px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+    .feature li { position: relative; padding-left: 16px; color: var(--text-secondary); font-size: var(--text-body); line-height: 1.6; }
+    .feature li::before { content: ""; position: absolute; left: 0; top: .58em; width: 5px; height: 5px; border-radius: 50%; background: var(--color-brand); }
+    .feature-wide { grid-column: 1 / -1; }
+    .feature-wide .feature-body { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 26px; align-items: start; }
+    .feature-wide .feature-text { min-width: 0; }
+    .feature-wide .feature-media { border-bottom: 0; border-left: 1px solid var(--border-default); }
+    .feature-pair { display: grid; gap: 10px; }
+    .feature-pair img { border: 1px solid var(--border-default); border-radius: var(--radius-control); }
+    .feature-pair .pair-note { color: var(--text-muted); font-size: var(--text-caption); }
+    .zoomable { cursor: zoom-in; }
+
+    /* ---------- pipeline ---------- */
+    .pipeline-section { background: var(--bg-deep); color: #F8F1E9; }
+    .pipeline-section .eyebrow { color: var(--color-accent); }
+    .pipeline-section .eyebrow::before { background: var(--color-accent); }
+    .pipeline-section .section-head h2 { color: #fff; }
+    .pipeline-section .section-head p { color: #CDBFC7; }
+    .pipeline {
+      display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-top: 42px;
+      align-items: stretch;
+    }
+    .pipe-step {
+      position: relative; padding: 18px 16px; border-radius: var(--radius-control);
+      background: rgba(255, 255, 255, .055); border: 1px solid rgba(255, 255, 255, .12);
+    }
+    .pipe-step::after {
+      content: "→"; position: absolute; right: -9px; top: 50%; transform: translateY(-50%);
+      color: rgba(255, 255, 255, .36); font-size: 14px;
+    }
+    .pipe-step:last-child::after { display: none; }
+    .pipe-step .n { font-family: var(--font-mono); color: var(--color-accent); font-size: var(--text-caption); }
+    .pipe-step strong { display: block; margin-top: 8px; font-size: var(--text-body); line-height: 1.45; }
+    .pipe-step span { display: block; margin-top: 6px; color: #BFB0B8; font-size: var(--text-caption); line-height: 1.55; }
+    .pipe-footnote { margin-top: 22px; color: #BFB0B8; font-size: var(--text-caption); }
+    .pipe-footnote code { color: #F4C95D; font-family: var(--font-mono); }
+
+    /* ---------- engineering ---------- */
+    .engineering-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 44px; align-items: start; margin-top: 38px; }
+    .eng-list { display: grid; gap: 24px; }
+    .eng-item { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 14px; }
+    .eng-item .num { font-family: var(--font-mono); color: var(--color-brand); font-size: var(--text-caption); padding-top: 3px; }
+    .eng-item h3 { margin: 0; font-size: var(--text-title); }
+    .eng-item p { margin: 6px 0 0; color: var(--text-secondary); line-height: 1.72; }
+    .eng-panel {
+      padding: 26px; border-radius: var(--radius-panel); background: var(--bg-surface);
+      border: 1px solid var(--border-default); box-shadow: var(--shadow-panel);
+    }
+    .eng-panel h3 { margin: 0; font-size: var(--text-title); }
+    .metric-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 22px; margin-top: 20px; }
+    .metric strong { display: block; font-family: var(--font-mono); font-size: var(--text-title); letter-spacing: -0.02em; }
+    .metric span { display: block; margin-top: 2px; color: var(--text-muted); font-size: var(--text-caption); line-height: 1.45; }
+    .stack { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border-default); }
+    .chip {
+      display: inline-flex; align-items: center; min-height: 26px; padding: 0 9px;
+      border-radius: var(--radius-chip); background: var(--bg-subtle); color: var(--text-secondary);
+      font-size: var(--text-caption); font-family: var(--font-mono);
+    }
+
+    /* ---------- guide ---------- */
+    .guide-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 34px; }
+    .guide-card {
+      padding: 22px; border-radius: var(--radius-panel); border: 1px solid var(--border-default);
+      background: var(--bg-surface); position: relative;
+    }
+    .guide-card .step {
+      display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px;
+      border-radius: 50%; background: var(--bg-deep); color: var(--color-accent);
+      font-family: var(--font-mono); font-size: var(--text-caption); font-weight: 700;
+    }
+    .guide-card h3 { margin: 16px 0 0; font-size: var(--text-title); }
+    .guide-card p { margin: 8px 0 0; color: var(--text-secondary); line-height: 1.7; }
+    .guide-card .where { display: block; margin-top: 12px; color: var(--text-muted); font-size: var(--text-caption); }
+    .guide-note {
+      display: flex; gap: 10px; align-items: flex-start; margin-top: 20px; padding: 14px 16px;
+      border: 1px solid var(--border-default); border-radius: var(--radius-control); background: var(--bg-subtle);
+      color: var(--text-secondary); font-size: var(--text-caption); line-height: 1.65;
+    }
+    .guide-note strong { color: var(--text-primary); }
+
+    /* ---------- cta ---------- */
+    .cta-section { padding: 30px 0 96px; }
+    .cta-panel {
+      position: relative; overflow: hidden; padding: 48px; border-radius: 24px;
+      background: linear-gradient(120deg, #2B1427 0%, #4A1B20 58%, #7A2A16 100%);
+      color: #fff; box-shadow: var(--shadow-float);
+    }
+    .cta-panel::after {
+      content: ""; position: absolute; right: -60px; top: -90px; width: 360px; height: 360px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(251, 191, 4, .24), transparent 68%);
+    }
+    .cta-panel h2 { position: relative; margin: 0; max-width: 640px; font-size: var(--text-h2); line-height: 1.3; letter-spacing: -0.03em; }
+    .cta-panel p { position: relative; margin: 14px 0 0; max-width: 620px; color: #D9CBD1; line-height: 1.75; }
+    .cta-actions { position: relative; display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+    .cta-panel .btn-ghost { color: #fff; border-color: rgba(255, 255, 255, .26); }
+    .cta-panel .btn-ghost:hover { background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .4); }
+
+    /* ---------- footer ---------- */
+    .site-footer { border-top: 1px solid var(--border-default); padding: 34px 0 44px; }
+    .footer-grid { display: flex; align-items: flex-start; justify-content: space-between; gap: 30px; }
+    .footer-brand p { margin: 10px 0 0; max-width: 460px; color: var(--text-muted); font-size: var(--text-caption); line-height: 1.7; }
+    .footer-links { display: flex; gap: 22px; flex-wrap: wrap; }
+    .footer-links a { color: var(--text-secondary); text-decoration: none; font-size: var(--text-caption); }
+    .footer-links a:hover { color: var(--color-brand-deep); }
+    .footer-meta { margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--border-default); display: flex; justify-content: space-between; gap: 18px; color: var(--text-muted); font-size: var(--text-caption); }
+
+    /* ---------- lightbox ---------- */
+    .lightbox {
+      position: fixed; inset: 0; z-index: 100; display: none; align-items: center; justify-content: center;
+      padding: 30px; background: rgba(22, 22, 29, .78); backdrop-filter: blur(6px);
+    }
+    .lightbox.open { display: flex; }
+    .lightbox figure { margin: 0; max-width: min(1400px, 96vw); max-height: 92vh; }
+    .lightbox img { max-height: 84vh; width: auto; max-width: 100%; margin: 0 auto; border-radius: 10px; box-shadow: 0 30px 90px rgba(0,0,0,.4); }
+    .lightbox figcaption { margin-top: 12px; color: #E8DED8; font-size: var(--text-caption); text-align: center; }
+    .lightbox-close {
+      position: absolute; right: 22px; top: 20px; width: 40px; height: 40px; border-radius: 50%;
+      border: 1px solid rgba(255,255,255,.28); background: rgba(255,255,255,.08); color: #fff;
+      font-size: 20px; cursor: pointer;
+    }
+
+    /* ---------- reveal ---------- */
+    .reveal { opacity: 0; transform: translateY(16px); transition: opacity .6s ease, transform .6s ease; }
+    .reveal.visible { opacity: 1; transform: none; }
+
+    @media (max-width: 1040px) {
+      .hero-grid { grid-template-columns: 1fr; gap: 44px; }
+      .hero-visual { max-width: 820px; }
+      .value-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .feature-wide .feature-body { grid-template-columns: 1fr; }
+      .feature-wide .feature-media { border-left: 0; border-top: 1px solid var(--border-default); order: -1; }
+      .pipeline { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .pipe-step:nth-child(3)::after { display: none; }
+      .engineering-grid { grid-template-columns: 1fr; }
+      .guide-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 760px) {
+      .wrap { width: min(var(--max-width), calc(100% - 32px)); }
+      .nav { display: none; }
+      .site-header .wrap { min-height: 62px; }
+      .hero { padding: 46px 0 62px; }
+      .hero-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+      .section { padding: 66px 0; }
+      .feature-grid { grid-template-columns: 1fr; }
+      .feature-wide .feature-body { display: block; }
+      .pipeline { grid-template-columns: 1fr; }
+      .pipe-step::after { content: "↓"; right: 50%; top: auto; bottom: -13px; transform: translateX(50%); }
+      .pipe-step:nth-child(3)::after { display: block; }
+      .value-grid { grid-template-columns: 1fr; }
+      .guide-grid { grid-template-columns: 1fr; }
+      .footer-grid { display: block; }
+      .footer-links { margin-top: 18px; }
+      .footer-meta { display: block; }
+      .footer-meta span { display: block; margin-top: 6px; }
+      .cta-panel { padding: 30px; border-radius: 18px; }
+      .lightbox { padding: 16px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      .reveal { opacity: 1; transform: none; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="#top" aria-label="TechAtlas 首页">
+        <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <path d="M16 2.5L3.5 29H9.2L18.6 8.2L16 2.5Z" fill="#241123" />
+          <path d="M18.6 8.2L28.5 29H22.8L16 13.8L18.6 8.2Z" fill="#E8531E" />
+          <path d="M9.2 29L26.2 17.5L25.2 15.2L12.3 22.4L9.2 29Z" fill="#FBBF04" />
+        </svg>
+        <span class="brand-wordmark"><strong>Tech</strong><span>Atlas</span></span>
+      </a>
+      <nav class="nav" aria-label="页面导航">
+        <a href="#value">为什么</a>
+        <a href="#features">核心能力</a>
+        <a href="#pipeline">工作流</a>
+        <a href="#engineering">工程实现</a>
+        <a href="#guide">体验指南</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="btn btn-ghost btn-small" href="https://github.com/cylemon/TechAtlas" target="_blank" rel="noreferrer">GitHub ↗</a>
+        <a class="btn btn-primary btn-small" href="demo/">在线演示</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <span class="eyebrow">AI 科研与商业参谋 · 本地优先</span>
+          <h1>追踪技术前沿，<br />看清<em>技术演进</em>。</h1>
+          <p class="hero-lead">
+            TechAtlas 持续追踪你关注领域的最新技术进展：有价值的技术情报汇入科技风向；值得沉淀的领域与知识经归一化查重、联网核验与类型化判断后进入候选中心，由你逐项确认后写入知识图谱。图谱直观呈现领域内技术之间的演进关系，帮你看清技术从何而来、如何相互影响；探索中遇到的相关领域，也会进入候选，由你决定是否纳入追踪范围。
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="demo/">进入交互演示 <span aria-hidden="true">→</span></a>
+            <a class="btn btn-ghost" href="https://github.com/cylemon/TechAtlas" target="_blank" rel="noreferrer">查看源代码</a>
+          </div>
+          <p class="hero-note">无需登录 · 纯前端交互演示 · 演示数据为虚构示例，不连接真实后端。</p>
+
+          <div class="hero-stats" aria-label="项目数据">
+            <div class="stat"><strong>396</strong><span>后端测试通过</span></div>
+            <div class="stat"><strong>33</strong><span>张数据库表</span></div>
+            <div class="stat"><strong>7</strong><span>家模型供应商</span></div>
+            <div class="stat"><strong>8</strong><span>份设计与契约文档</span></div>
+          </div>
+        </div>
+
+        <div class="hero-visual">
+          <span class="hero-badge"><i></i>人在回路 · 可审计</span>
+          <div class="browser">
+            <div class="browser-bar" aria-hidden="true">
+              <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+              <span class="browser-url">TechAtlas / 知识图谱</span>
+            </div>
+            <a href="demo/" aria-label="打开知识图谱交互演示">
+              <img src="assets/graph.jpg" alt="TechAtlas 知识图谱界面：领域根节点、概念、技术、应用与带方向的依赖关系" width="2160" height="1440" fetchpriority="high" />
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="value">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <span class="eyebrow">为什么做</span>
+          <h2>不是又一个资讯聚合器，<br />而是可追溯的知识生产流程。</h2>
+          <p>真正稀缺的不是信息，而是能持续维护、能解释来源、能支撑决策的知识结构。</p>
+        </div>
+        <div class="value-grid">
+          <article class="value-card reveal">
+            <span class="index">01 / 信息过载</span>
+            <h3>从“刷资讯”到按领域追踪</h3>
+            <p>用种子领域组织关注范围，为领域订阅信源；科技风向按增量刷新，只呈现与你有关的变化。</p>
+          </article>
+          <article class="value-card reveal">
+            <span class="index">02 / AI 幻觉</span>
+            <h3>证据门控，推断不冒充事实</h3>
+            <p>提案先做联网核验与类型化判断；原文证据、参考链接与 AI 推断分别标注，图谱中用不同连线区分。</p>
+          </article>
+          <article class="value-card reveal">
+            <span class="index">03 / 黑箱写入</span>
+            <h3>候选中心，人在回路</h3>
+            <p>领域与知识都先进入候选；你可以编辑、重试、忽略，逐项确认后才会创建领域或写入图谱。</p>
+          </article>
+          <article class="value-card reveal">
+            <span class="index">04 / 无法复盘</span>
+            <h3>后台工作流可观测</h3>
+            <p>执行单元、后台任务、Token 用量与内容变更都能回看；失败任务可重试，不把过程藏进黑盒。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section features-section" id="features">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <span class="eyebrow">核心能力</span>
+          <h2>六个工作台，覆盖从采集到确认的完整闭环。</h2>
+          <p>每个界面都能在交互演示中实际点开。截图来自演示原型，部分数据为虚构示例。</p>
+        </div>
+
+        <div class="feature-grid">
+          <article class="feature reveal">
+            <div class="feature-media">
+              <span class="tag">科技风向</span>
+              <img class="zoomable" data-zoom src="assets/briefing.jpg" alt="科技风向：按领域展示科技进展条目、来源数与原文入口" loading="lazy" width="2160" height="1440" />
+            </div>
+            <div class="feature-body">
+              <span class="feature-kicker">01 · TECH RADAR</span>
+              <h3>科技风向</h3>
+              <p>把每日新增汇成按领域阅读的技术情报流。每条进展都带来源数量与原文入口，重要变化可以一路回溯。</p>
+              <ul>
+                <li>“全部 / 领域”页签，按关注范围阅读</li>
+                <li>条目级来源数与原文链接，候选领域单独标识</li>
+                <li>信源扫描后自动入流，无需逐条确认</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="feature reveal">
+            <div class="feature-media">
+              <span class="tag">知识图谱</span>
+              <img class="zoomable" data-zoom src="assets/graph.jpg" alt="知识图谱画布：按类型着色的实体节点、关系标签与领域根节点" loading="lazy" width="2160" height="1440" />
+            </div>
+            <div class="feature-body">
+              <span class="feature-kicker">02 · KNOWLEDGE GRAPH</span>
+              <h3>知识图谱与 Inspector</h3>
+              <p>概念、技术、应用与领域组成有类型的网络。节点为何存在、关系来自哪里，都可以在 Inspector 里查看和修正。</p>
+              <ul>
+                <li>领域切换、语义搜索、拖拽缩放与自动布局</li>
+                <li>实体与关系溯源：证据、置信度与判断记录</li>
+                <li>直接编辑标记 USER_DIRECT，关系变化触发邻域重算</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="feature reveal">
+            <div class="feature-media">
+              <span class="tag">领域演化</span>
+              <img class="zoomable" data-zoom src="assets/candidates.jpg" alt="候选领域列表：待确认、等待判断、判断未通过与待修正等状态卡片" loading="lazy" width="2160" height="1440" />
+            </div>
+            <div class="feature-body">
+              <span class="feature-kicker">03 · DOMAIN EVOLUTION</span>
+              <h3>领域演化与候选中心</h3>
+              <p>来自对话、信源抽取与领域侦察的方向，先经过归一化查重与类型化判断，再进入唯一的候选领域列表。</p>
+              <ul>
+                <li>疑似重复提示、判断状态与原因逐条可见</li>
+                <li>确认后创建种子领域、领域根节点与信源订阅</li>
+                <li>忽略即硬删除，不留下“已忽略”垃圾状态</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="feature reveal">
+            <div class="feature-media">
+              <span class="tag">候选知识</span>
+              <img class="zoomable" data-zoom src="assets/domain-knowledge.jpg" alt="候选知识列表：待入图实体、随实体入图的关系、原文证据与确认加入按钮" loading="lazy" width="2160" height="1440" />
+            </div>
+            <div class="feature-body">
+              <span class="feature-kicker">04 · CANDIDATE KNOWLEDGE</span>
+              <h3>候选知识与整合方案</h3>
+              <p>知识写入前先展示“怎么连”：直接关系、AI 推断的中间节点与路径、可选关系替代，都可以逐项勾选。</p>
+              <ul>
+                <li>实体与关系按组确认，支持仅新增孤岛</li>
+                <li>整合失败可重试，也可编辑或忽略</li>
+                <li>确认后才写入图谱，并保留证据链</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="feature feature-wide reveal">
+            <div class="feature-body">
+              <div class="feature-text">
+                <span class="feature-kicker">05 · ATLAS</span>
+                <h3>Atlas：系统里唯一的 Agent</h3>
+                <p>Atlas 以悬浮球的形式常驻在所有页面之上，可拖动，双击即可开启对话；提问、核验与提案都集中在一段可回看的会话里。Atlas 只创建候选，不直接写图；后台判断与整合完成后，结果以系统事件回到时间线。</p>
+                <ul>
+                  <li>联网检索、创建候选领域、提交候选知识、发起领域知识补全</li>
+                  <li>提案回执卡：判断状态、信任标签、联网核验结果与候选入口</li>
+                  <li>多会话、模型切换、待确认指示与历史 Action 只读回看</li>
+                </ul>
+              </div>
+              <div class="feature-media">
+                <span class="tag">Atlas 悬浮球 · 对话</span>
+                <img class="zoomable" data-zoom src="assets/atlas.jpg" alt="Atlas 悬浮球与对话面板：用户提问、结构化回答、提案回执与查看候选入口" loading="lazy" width="2160" height="1440" />
+              </div>
+            </div>
+          </article>
+
+          <article class="feature feature-wide reveal">
+            <div class="feature-body">
+              <div class="feature-text">
+                <span class="feature-kicker">06 · OPERATIONS &amp; GOVERNANCE</span>
+                <h3>运行观测与模型 / 信源治理</h3>
+                <p>后台工作流不是黑盒：执行单元的成功率、耗时与 Token 用量，任务的排队与失败，内容变更的按日视图，都能在运行观测里回看。</p>
+                <ul>
+                  <li>执行单元与后台任务观测，异常运行可展开查看细节</li>
+                  <li>内容变更支持领域 / 类型 / 时间范围筛选，按日分组</li>
+                  <li>七家供应商、加密密钥、检索工具与信源覆盖矩阵统一治理</li>
+                </ul>
+              </div>
+              <div class="feature-media feature-pair">
+                <img class="zoomable" data-zoom src="assets/ops.jpg" alt="运行观测：内容变更列表与筛选条件" loading="lazy" width="2160" height="1440" />
+                <img class="zoomable" data-zoom src="assets/settings-sources.jpg" alt="数据信源设置：arXiv、RSS、Semantic Scholar、网页监控与 GitHub 信源的覆盖情况" loading="lazy" width="2160" height="1440" />
+                <span class="pair-note">上：运行观测 · 内容变更；下：数据信源通道与领域覆盖。</span>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section pipeline-section" id="pipeline">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <span class="eyebrow">工作流</span>
+          <h2>所有入口，共用一条可审计的提案管线。</h2>
+          <p>对话投喂、信源抽取、领域侦察不是三套逻辑。它们都会经过同一套归一化、核验、判断与候选流程，避免口径漂移。</p>
+        </div>
+        <div class="pipeline" aria-label="提案管线步骤">
+          <div class="pipe-step"><span class="n">01</span><strong>采集 / 对话</strong><span>信源采集、Atlas 对话与领域侦察</span></div>
+          <div class="pipe-step"><span class="n">02</span><strong>归一化查重</strong><span>统一名称与别名，和已有领域 / 知识比对</span></div>
+          <div class="pipe-step"><span class="n">03</span><strong>联网核验</strong><span>证据门控、原文证据与参考链接</span></div>
+          <div class="pipe-step"><span class="n">04</span><strong>类型化判断</strong><span>领域还是知识？通过、需修正还是拒绝</span></div>
+          <div class="pipe-step"><span class="n">05</span><strong>候选中心</strong><span>逐项确认、编辑、重试或忽略</span></div>
+          <div class="pipe-step"><span class="n">06</span><strong>知识图谱</strong><span>确认后写入，来源保留，新线索再次进入候选</span></div>
+        </div>
+        <p class="pipe-footnote">Atlas 的提案工具只创建候选，不创建 Action、不直接写图。后台判断与整合完成通过 <code>SYSTEM_EVENT</code> 进入会话时间线。</p>
+      </div>
+    </section>
+
+    <section class="section" id="engineering">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <span class="eyebrow">工程实现</span>
+          <h2>从领域建模、API 契约到前端与测试，完整落地。</h2>
+          <p>项目不是一次性演示：有可运行的 FastAPI 后端、SQLite 持久化、React 前端和覆盖核心流程的测试。</p>
+        </div>
+        <div class="engineering-grid">
+          <div class="eng-list">
+            <div class="eng-item reveal">
+              <span class="num">A</span>
+              <div>
+                <h3>统一提案管线</h3>
+                <p>对话、抽取与侦察共用同一套“归一化 → 联网核验 → 领域 / 知识判断 → 候选”逻辑，入口不同但判断口径一致。</p>
+              </div>
+            </div>
+            <div class="eng-item reveal">
+              <span class="num">B</span>
+              <div>
+                <h3>证据优先的数据模型</h3>
+                <p>事实与推断分层，证据链接、判断记录与整合方案都可追溯；Inspector 能解释每个节点和关系的来路。</p>
+              </div>
+            </div>
+            <div class="eng-item reveal">
+              <span class="num">C</span>
+              <div>
+                <h3>异步后端与可观测任务</h3>
+                <p>FastAPI + SQLAlchemy async + SQLite；SSE 推送流式回执与系统事件；后台 Job 有状态机、重试与用量统计。</p>
+              </div>
+            </div>
+            <div class="eng-item reveal">
+              <span class="num">D</span>
+              <div>
+                <h3>文档先行的工程护栏</h3>
+                <p>产品、领域模型、架构、执行单元契约、API 与 UI 规范先行；396 个后端测试、TypeScript 严格模式与 Playwright 冒烟。</p>
+              </div>
+            </div>
+          </div>
+          <aside class="eng-panel reveal" aria-label="项目规模数据">
+            <h3>项目规模</h3>
+            <div class="metric-grid">
+              <div class="metric"><strong>57,183</strong><span>行 Python（backend/app）</span></div>
+              <div class="metric"><strong>23,599</strong><span>行 TypeScript / TSX</span></div>
+              <div class="metric"><strong>20,174</strong><span>行后端测试代码</span></div>
+              <div class="metric"><strong>33</strong><span>张 SQLite 数据表</span></div>
+              <div class="metric"><strong>396</strong><span>后端测试通过</span></div>
+              <div class="metric"><strong>8</strong><span>份设计 / 契约文档</span></div>
+            </div>
+            <div class="stack" aria-label="技术栈">
+              <span class="chip">Python</span><span class="chip">FastAPI</span><span class="chip">SQLAlchemy</span>
+              <span class="chip">SQLite</span><span class="chip">React</span><span class="chip">TypeScript</span>
+              <span class="chip">Vite</span><span class="chip">Tailwind CSS</span><span class="chip">SSE</span>
+              <span class="chip">pytest</span><span class="chip">Playwright</span><span class="chip">uv</span>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="guide">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <span class="eyebrow">体验指南</span>
+          <h2>建议这样逛这个演示。</h2>
+          <p>演示是单页交互原型，侧边栏可切换全部工作台；双击 Atlas 悬浮球打开对话。</p>
+        </div>
+        <div class="guide-grid">
+          <article class="guide-card reveal">
+            <span class="step">01</span>
+            <h3>先看科技风向</h3>
+            <p>切换领域页签，查看条目流；点击“原文”观察溯源入口，候选领域会在条目中单独标识。</p>
+            <span class="where">侧边栏 → 科技风向</span>
+          </article>
+          <article class="guide-card reveal">
+            <span class="step">02</span>
+            <h3>再看知识图谱</h3>
+            <p>拖动画布、滚轮缩放，或用顶部搜索定位实体；点击节点打开 Inspector，查看证据与关系。</p>
+            <span class="where">侧边栏 → 知识图谱</span>
+          </article>
+          <article class="guide-card reveal">
+            <span class="step">03</span>
+            <h3>体验候选确认</h3>
+            <p>在“候选领域”查看确认 / 忽略；在“候选知识”展开整合方案，逐项勾选后再确认加入图谱。</p>
+            <span class="where">侧边栏 → 领域演化</span>
+          </article>
+          <article class="guide-card reveal">
+            <span class="step">04</span>
+            <h3>和 Atlas 对话</h3>
+            <p>双击 Atlas 悬浮球，查看历史会话、提案回执与系统事件；也可以切换模型或新建会话。</p>
+            <span class="where">Atlas 悬浮球 · 双击</span>
+          </article>
+        </div>
+        <div class="guide-note">
+          <span aria-hidden="true">ⓘ</span>
+          <span><strong>关于演示数据：</strong>演示为纯前端交互原型，不连接后端；领域、图谱、科技风向、候选项与对话均为虚构示例，仅用于展示界面与交互。真实系统的后端测试与数据契约在 GitHub 仓库中。</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-section">
+      <div class="wrap">
+        <div class="cta-panel reveal">
+          <h2>从一条技术动态，到一条可解释的知识边。</h2>
+          <p>打开交互演示，按“科技风向 → 知识图谱 → 候选 → Atlas”的顺序走一遍，就能看到 TechAtlas 的完整工作流。</p>
+          <div class="cta-actions">
+            <a class="btn btn-primary" href="demo/">进入交互演示 <span aria-hidden="true">→</span></a>
+            <a class="btn btn-ghost" href="https://github.com/cylemon/TechAtlas" target="_blank" rel="noreferrer">查看 GitHub 仓库</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="#top" aria-label="回到顶部">
+            <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+              <path d="M16 2.5L3.5 29H9.2L18.6 8.2L16 2.5Z" fill="#241123" />
+              <path d="M18.6 8.2L28.5 29H22.8L16 13.8L18.6 8.2Z" fill="#E8531E" />
+              <path d="M9.2 29L26.2 17.5L25.2 15.2L12.3 22.4L9.2 29Z" fill="#FBBF04" />
+            </svg>
+            <span class="brand-wordmark"><strong>Tech</strong><span>Atlas</span></span>
+          </a>
+          <p>本地优先的 AI 科研与商业参谋系统。先判断、后建候选；证据门控、人在回路、可追溯写入。</p>
+        </div>
+        <div class="footer-links">
+          <a href="demo/">交互演示</a>
+          <a href="https://github.com/cylemon/TechAtlas" target="_blank" rel="noreferrer">源代码</a>
+          <a href="https://github.com/cylemon/TechAtlas/tree/main/docs" target="_blank" rel="noreferrer">设计文档</a>
+          <a href="#top">回到顶部</a>
+        </div>
+      </div>
+      <div class="footer-meta">
+        <span>TechAtlas · 演示页面。截图与交互数据均为虚构示例，不代表真实运行环境。</span>
+        <span>© 2026 TechAtlas</span>
+      </div>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="查看大图" hidden>
+    <button class="lightbox-close" type="button" aria-label="关闭大图">×</button>
+    <figure>
+      <img id="lightboxImage" alt="" />
+      <figcaption id="lightboxCaption"></figcaption>
+    </figure>
+  </div>
+
+  <script>
+    (function () {
+      var lightbox = document.getElementById("lightbox");
+      var lightboxImage = document.getElementById("lightboxImage");
+      var lightboxCaption = document.getElementById("lightboxCaption");
+      var closeButton = lightbox.querySelector(".lightbox-close");
+      var lastFocus = null;
+
+      function openLightbox(source) {
+        lastFocus = document.activeElement;
+        lightboxImage.src = source.currentSrc || source.src;
+        lightboxImage.alt = source.alt || "";
+        lightboxCaption.textContent = source.alt || "";
+        lightbox.hidden = false;
+        lightbox.classList.add("open");
+        document.body.style.overflow = "hidden";
+        closeButton.focus();
+      }
+
+      function closeLightbox() {
+        lightbox.classList.remove("open");
+        lightbox.hidden = true;
+        document.body.style.overflow = "";
+        if (lastFocus && lastFocus.focus) lastFocus.focus();
+      }
+
+      document.querySelectorAll("[data-zoom]").forEach(function (image) {
+        image.addEventListener("click", function () { openLightbox(image); });
+        image.setAttribute("tabindex", "0");
+        image.setAttribute("role", "button");
+        image.addEventListener("keydown", function (event) {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            openLightbox(image);
+          }
+        });
+      });
+
+      closeButton.addEventListener("click", closeLightbox);
+      lightbox.addEventListener("click", function (event) {
+        if (event.target === lightbox) closeLightbox();
+      });
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && lightbox.classList.contains("open")) closeLightbox();
+      });
+
+      var revealItems = document.querySelectorAll(".reveal");
+      if ("IntersectionObserver" in window) {
+        var observer = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add("visible");
+              observer.unobserve(entry.target);
+            }
+          });
+        }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
+        revealItems.forEach(function (item) { observer.observe(item); });
+      } else {
+        revealItems.forEach(function (item) { item.classList.add("visible"); });
+      }
+    })();
+  </script>
+</body>
+</html>
