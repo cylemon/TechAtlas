@@ -1348,7 +1348,7 @@
 
   <!-- ================= ATLAS FLOATING BALL & DIALOG ================= -->
   <div id="atlasBallContainer" class="group fixed z-[9999] select-none" style="bottom: 32px; right: 32px;">
-    <span
+    <span id="atlasBallHint"
       class="pointer-events-none absolute right-full top-1/2 z-[99999] mr-3 hidden -translate-y-1/2 whitespace-nowrap rounded-control bg-[var(--tooltip-bg)] px-[10px] py-[5px] text-caption font-medium text-[var(--tooltip-text)] shadow-[var(--shadow-tooltip)] group-hover:block">
       Atlas智能体 (双击开启对话 · 可拖动)
     </span>
@@ -1523,6 +1523,7 @@
       briefingDomain: "techatlas.prototype.briefingDomain",
       briefingScope: "techatlas.prototype.briefingScope",
       mainSidebar: "techatlas.prototype.mainSidebarCollapsed",
+      atlasBallHintDismissed: "techatlas.prototype.atlasBallHintDismissed",
     };
 
     const THEMES = [
@@ -11144,6 +11145,21 @@
       renderAtlasPendingIndicators();
     }
 
+    // First-visit onboarding: the hint stays visible until the user drags or
+    // double-clicks the ball once. The dismissal is persisted, so returning
+    // users only get the hover tooltip.
+    function applyAtlasBallHint() {
+      const hint = document.getElementById("atlasBallHint");
+      if (!hint) return;
+      hint.classList.toggle("hidden", readStorage(STORAGE.atlasBallHintDismissed, "") === "1");
+    }
+
+    function dismissAtlasBallHint() {
+      const hint = document.getElementById("atlasBallHint");
+      if (hint) hint.classList.add("hidden");
+      writeStorage(STORAGE.atlasBallHintDismissed, "1");
+    }
+
     function openAtlasDialog() {
       if (state.atlas.open) return;
       state.atlas.open = true;
@@ -11192,6 +11208,7 @@
     }
 
     function toggleAtlasDialog() {
+      dismissAtlasBallHint();
       if (state.atlas.open) closeAtlasDialog();
       else openAtlasDialog();
     }
@@ -12683,7 +12700,10 @@
       if (atlasBallDragState) {
         const dx = event.clientX - atlasBallDragState.startX;
         const dy = event.clientY - atlasBallDragState.startY;
-        if (Math.hypot(dx, dy) > 4) atlasBallDragState.moved = true;
+        if (!atlasBallDragState.moved && Math.hypot(dx, dy) > 4) {
+          atlasBallDragState.moved = true;
+          dismissAtlasBallHint();
+        }
         if (atlasBallDragState.moved) {
           atlasBallManuallyMoved = true;
           applyAtlasBallPoint({
@@ -12825,6 +12845,7 @@
       renderSidebar();
       positionAtlasBallAtAnchor();
       observeAtlasBallSidebarAnchor();
+      applyAtlasBallHint();
       switchView(state.view);
       bindGlobalEvents();
       updateAtlasModelLabel();

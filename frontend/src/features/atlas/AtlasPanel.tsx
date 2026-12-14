@@ -63,6 +63,7 @@ interface DialogSize {
 type ResizeEdge = "right" | "top" | "bottom" | "bottom-right";
 
 const LEGACY_BALL_POS_KEY = "techatlas_atlas_pos";
+const BALL_HINT_DISMISSED_KEY = "techatlas_atlas_ball_hint_dismissed";
 const DIALOG_POS_KEY = "techatlas_atlas_dialog_pos";
 const DIALOG_SIZE_KEY = "techatlas_atlas_dialog_size";
 const SIDEBAR_COLLAPSED_KEY = "techatlas_atlas_sidebar_collapsed";
@@ -227,6 +228,18 @@ export function AtlasPanel({
   const [inputMultiline, setInputMultiline] = useState(false);
   const [deletingSession, setDeletingSession] = useState(false);
   const [ballPos, setBallPos] = useState<Point | null>(null);
+  // First-visit onboarding: the ball hint stays visible until the user drags
+  // or double-clicks the ball once. Persisted so returning users only get the
+  // hover tooltip.
+  const [ballHintPinned, setBallHintPinned] = useState(() => {
+    try {
+      return (
+        window.localStorage.getItem(BALL_HINT_DISMISSED_KEY) !== "1"
+      );
+    } catch {
+      return true;
+    }
+  });
   const [dialogPos, setDialogPos] = useState<Point | null>(() =>
     readStoredPoint(DIALOG_POS_KEY),
   );
@@ -292,6 +305,15 @@ export function AtlasPanel({
     height: number;
     moved: boolean;
   } | null>(null);
+
+  const dismissBallHint = useCallback(() => {
+    setBallHintPinned(false);
+    try {
+      window.localStorage.setItem(BALL_HINT_DISMISSED_KEY, "1");
+    } catch {
+      // Ignore storage failures.
+    }
+  }, []);
 
   const currentModel = useMemo(
     () =>
@@ -712,7 +734,10 @@ export function AtlasPanel({
       if (ballDrag) {
         const dx = event.clientX - ballDrag.startX;
         const dy = event.clientY - ballDrag.startY;
-        if (Math.hypot(dx, dy) > DRAG_THRESHOLD) ballDrag.moved = true;
+        if (!ballDrag.moved && Math.hypot(dx, dy) > DRAG_THRESHOLD) {
+          ballDrag.moved = true;
+          dismissBallHint();
+        }
         if (ballDrag.moved) {
           ballMovedRef.current = true;
           const next = clampBallPoint({
@@ -861,7 +886,7 @@ export function AtlasPanel({
       window.removeEventListener("mouseup", handleMouseUp);
       document.body.classList.remove("atlas-dialog-dragging");
     };
-  }, []);
+  }, [dismissBallHint]);
 
   // Keep both draggable surfaces inside the viewport on resize.
   useEffect(() => {
@@ -1164,6 +1189,7 @@ export function AtlasPanel({
   };
 
   const toggleDialog = () => {
+    dismissBallHint();
     if (open) {
       closeDialog();
       return;
@@ -2047,7 +2073,11 @@ export function AtlasPanel({
               : undefined
           }
         >
-        <span className="pointer-events-none absolute right-full top-1/2 z-[99999] mr-3 hidden -translate-y-1/2 whitespace-nowrap rounded-control bg-[var(--tooltip-bg)] px-[10px] py-[5px] text-caption font-medium text-[var(--tooltip-text)] shadow-[var(--shadow-tooltip)] group-hover:block">
+        <span
+          className={`pointer-events-none absolute right-full top-1/2 z-[99999] mr-3 -translate-y-1/2 whitespace-nowrap rounded-control bg-[var(--tooltip-bg)] px-[10px] py-[5px] text-caption font-medium text-[var(--tooltip-text)] shadow-[var(--shadow-tooltip)] ${
+            ballHintPinned ? "block" : "hidden group-hover:block"
+          }`}
+        >
           Atlas智能体 (双击开启对话 · 可拖动)
         </span>
         <button

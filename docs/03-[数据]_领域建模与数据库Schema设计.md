@@ -841,7 +841,7 @@ CREATE UNIQUE INDEX idx_search_tools_provider ON search_tools(provider_type, end
 
 ### 6. Atlas 对话会话与能力动作表（`atlas_sessions`、`atlas_actions`、`atlas_messages`）
 
-支撑 PRD（01）FR-2.2 的多会话管理：新建会话、历史会话列表、点击恢复上下文继续对话、删除单条会话记录。会话、消息与能力动作由后端持久化，是 Atlas 面板历史内容的唯一权威来源；前端 localStorage 仅保留对话面板位置/尺寸、会话栏折叠状态等纯 UI 状态。悬浮球坐标不再持久化，每次启动复位到侧边栏右侧固定初始位。
+支撑 PRD（01）FR-2.2 的多会话管理：新建会话、历史会话列表、点击恢复上下文继续对话、删除单条会话记录。会话、消息与能力动作由后端持久化，是 Atlas 面板历史内容的唯一权威来源；前端 localStorage 仅保留对话面板位置/尺寸、会话栏折叠状态与悬浮球首次引导提示标记等纯 UI 状态。悬浮球坐标不再持久化，每次启动复位到侧边栏右侧固定初始位。
 
 #### 会话表：`atlas_sessions`
 
