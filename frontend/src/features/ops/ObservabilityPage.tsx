@@ -676,7 +676,7 @@ export function ObservabilityPage({
           <div className="space-y-6">
             <section className="space-y-3">
               <p className="text-caption leading-relaxed text-muted">
-                只展示执行单元工作量与需要关注的异常；工具函数名与正常调用明细不展示。
+                汇总执行单元工作量与采集诊断；可切换时间范围与领域范围，展开异常可查看失败运行。正常调用明细与工具函数名不展示。
               </p>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

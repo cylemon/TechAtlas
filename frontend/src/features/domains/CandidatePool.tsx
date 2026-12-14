@@ -707,7 +707,7 @@ export function CandidatePool({
   return (
     <div className="space-y-4">
       <p className="text-caption text-muted">
-        通过判断的领域提案会在这里等待确认；判断通过前不会创建候选。确认创建前可点击“查看”编辑名称、定义与信源，忽略会彻底删除候选与判断记录。
+        通过判断的领域提案在这里等待确认；确认创建后才会生成种子领域、领域根节点与信源订阅。确认前可在“查看”中编辑名称、定义与信源，忽略会彻底删除候选与判断记录。
       </p>
 
       {query.isLoading ? (

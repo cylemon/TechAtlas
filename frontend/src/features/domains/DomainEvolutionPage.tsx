@@ -769,60 +769,67 @@ export function DomainEvolutionPage({
             domainId={knowledgeDomainId}
             onDomainChange={setKnowledgeDomainId}
           />
-        ) : domainsQuery.isLoading ? (
-          <p className="py-8 text-body text-secondary">
-            正在加载关注领域…
-          </p>
-        ) : domainsQuery.isError || !domainsQuery.data ? (
-          <div className="space-y-2 py-8">
-            <p className="text-body text-danger">
-              {domainsQuery.error instanceof Error
-                ? domainsQuery.error.message
-                : "加载关注领域失败。"}
-            </p>
-            <button
-              type="button"
-              onClick={() => void domainsQuery.refetch()}
-              className="text-body font-medium text-brand hover:underline"
-            >
-              重试
-            </button>
-          </div>
-        ) : domains.length === 0 ? (
-          <div className="rounded-panel bg-surface p-6">
-            <p className="text-body font-semibold text-primary">
-              尚未创建关注领域
-            </p>
-            <p className="mt-1 text-caption leading-relaxed text-muted">
-              双击 Atlas 悬浮球，描述你想持续追踪的方向。Atlas 会创建候选卡，你在候选领域确认后才会创建领域。
-            </p>
-          </div>
         ) : (
-          <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {domains.map((domain) => (
-              <DomainCard
-                key={domain.id}
-                domain={domain}
-                busy={busy}
-                refreshing={
-                  refreshDomain.isPending &&
-                  refreshDomain.variables === domain.id
-                }
-                onToggle={() => void handleToggle(domain)}
-                onRefresh={() => void handleRefresh(domain)}
-                onReviewPending={() => handleReviewPending(domain)}
-                onEdit={() => setEditingDomain(domain)}
-                onDelete={() => void handleDelete(domain)}
-                onOpenSettings={onOpenSettings}
-                supplementing={
-                  reviewDomainSources.isPending &&
-                  reviewDomainSources.variables === domain.id
-                }
-                onSupplement={() =>
-                  void handleSupplementSources(domain)
-                }
-              />
-            ))}
+          <div className="space-y-4">
+            <p className="text-caption leading-relaxed text-muted">
+              确认创建的领域在这里统一管理：可查看领域画像、信源覆盖与图谱规模；对单个领域采集并分析、补充缺失类别，或编辑、停用、删除。
+            </p>
+            {domainsQuery.isLoading ? (
+              <p className="py-8 text-body text-secondary">
+                正在加载关注领域…
+              </p>
+            ) : domainsQuery.isError || !domainsQuery.data ? (
+              <div className="space-y-2 py-8">
+                <p className="text-body text-danger">
+                  {domainsQuery.error instanceof Error
+                    ? domainsQuery.error.message
+                    : "加载关注领域失败。"}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => void domainsQuery.refetch()}
+                  className="text-body font-medium text-brand hover:underline"
+                >
+                  重试
+                </button>
+              </div>
+            ) : domains.length === 0 ? (
+              <div className="rounded-panel bg-surface p-6">
+                <p className="text-body font-semibold text-primary">
+                  尚未创建关注领域
+                </p>
+                <p className="mt-1 text-caption leading-relaxed text-muted">
+                  双击 Atlas 悬浮球，描述你想持续追踪的方向。Atlas 会创建候选卡，你在候选领域确认后才会创建领域。
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {domains.map((domain) => (
+                  <DomainCard
+                    key={domain.id}
+                    domain={domain}
+                    busy={busy}
+                    refreshing={
+                      refreshDomain.isPending &&
+                      refreshDomain.variables === domain.id
+                    }
+                    onToggle={() => void handleToggle(domain)}
+                    onRefresh={() => void handleRefresh(domain)}
+                    onReviewPending={() => handleReviewPending(domain)}
+                    onEdit={() => setEditingDomain(domain)}
+                    onDelete={() => void handleDelete(domain)}
+                    onOpenSettings={onOpenSettings}
+                    supplementing={
+                      reviewDomainSources.isPending &&
+                      reviewDomainSources.variables === domain.id
+                    }
+                    onSupplement={() =>
+                      void handleSupplementSources(domain)
+                    }
+                  />
+                ))}
+              </div>
+            )}
           </div>
         )}
       </div>

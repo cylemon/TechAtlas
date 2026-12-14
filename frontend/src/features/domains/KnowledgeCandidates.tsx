@@ -2189,24 +2189,31 @@ export function KnowledgeCandidates({
     });
   });
 
+  const intro = (
+    <p className="text-caption leading-relaxed text-muted">
+      对话与信源抽取产生的知识先进入这里；整合完成前只展示基础信息，完成后可查看连接方案。确认以实体为单位，实体关联的待入图关系可在卡片内勾选一并写入图谱。
+    </p>
+  );
+
   if (domains.length === 0) {
     return (
-      <div className="atlas-card p-6">
-        <p className="text-body font-semibold text-primary">
-          尚无关注领域
-        </p>
-        <p className="mt-1 text-caption text-muted">
-          创建领域并订阅信源后，抽取出的知识会先进入这里等待确认。
-        </p>
+      <div className="space-y-4">
+        {intro}
+        <div className="atlas-card p-6">
+          <p className="text-body font-semibold text-primary">
+            尚无关注领域
+          </p>
+          <p className="mt-1 text-caption text-muted">
+            创建领域并订阅信源后，抽取出的知识会先进入这里等待确认。
+          </p>
+        </div>
       </div>
     );
   }
 
   return (
     <div className="space-y-4">
-      <p className="text-caption leading-relaxed text-muted">
-        对话与信源抽取产生的知识先进入这里；整合完成前只展示基础信息，完成后可查看连接方案。确认以实体为单位，实体关联的待入图关系可在卡片内勾选一并写入图谱。
-      </p>
+      {intro}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <select

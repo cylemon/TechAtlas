@@ -578,7 +578,10 @@ export function BriefingPage() {
         </span>
       </div>
       <div className="mx-auto w-full max-w-[1440px] min-h-0 flex-1 px-6 pb-10">
-        <div className="h-full space-y-5 overflow-y-auto">
+        <div className="h-full space-y-4 overflow-y-auto">
+          <p className="text-caption leading-relaxed text-muted">
+            按领域汇总最新一期技术进展，只保留新资讯、已验证事实与跨界候选；系统类变更请到“运行观测 · 内容变更”查看。可切换领域页签浏览条目，查看信源报道数并打开原文。
+          </p>
           {body}
         </div>
       </div>

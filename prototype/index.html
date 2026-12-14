@@ -1320,7 +1320,8 @@
           <span id="briefingProgressCount" class="shrink-0 text-right font-mono text-caption text-muted"></span>
         </div>
         <div class="mx-auto w-full max-w-[1440px] min-h-0 flex-1 px-6 pb-10">
-          <div id="briefingReportWrap" class="h-full space-y-5 overflow-y-auto">
+          <div id="briefingReportWrap" class="h-full space-y-4 overflow-y-auto">
+            <p class="text-caption leading-relaxed text-muted">按领域汇总最新一期技术进展，只保留新资讯、已验证事实与跨界候选；系统类变更请到“运行观测 · 内容变更”查看。可切换领域页签浏览条目，查看信源报道数并打开原文。</p>
             <article id="briefingReport"></article>
           </div>
         </div>
@@ -4303,16 +4304,21 @@
     }
 
     function renderDomainSeeds() {
+      const intro = `<p class="text-caption leading-relaxed text-muted">确认创建的领域在这里统一管理：可查看领域画像、信源覆盖与图谱规模；对单个领域采集并分析、补充缺失类别，或编辑、停用、删除。</p>`;
       if (DATA.domains.length === 0) {
         return `
-          <div class="atlas-card p-6">
-            <p class="text-body font-semibold text-primary">尚未创建关注领域</p>
-            <p class="mt-1 text-caption leading-relaxed text-muted">双击 Atlas 悬浮球，描述你想持续追踪的方向。Atlas 会创建候选卡，你在候选领域确认后才会创建领域。</p>
+          <div class="space-y-4">
+            ${intro}
+            <div class="atlas-card p-6">
+              <p class="text-body font-semibold text-primary">尚未创建关注领域</p>
+              <p class="mt-1 text-caption leading-relaxed text-muted">双击 Atlas 悬浮球，描述你想持续追踪的方向。Atlas 会创建候选卡，你在候选领域确认后才会创建领域。</p>
+            </div>
           </div>
         `;
       }
       return `
         <div class="space-y-4">
+          ${intro}
           <div class="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 xl:grid-cols-3">${DATA.domains.map(domainCardHtml).join("")}</div>
         </div>
       `;
@@ -5788,11 +5794,15 @@
     }
 
     function renderKnowledgeCandidates() {
+      const intro = `<p class="text-caption leading-relaxed text-muted">对话与信源抽取产生的知识先进入这里；整合完成前只展示基础信息，完成后可查看连接方案。确认以实体为单位，实体关联的待入图关系可在卡片内勾选一并写入图谱。</p>`;
       if (DATA.domains.length === 0) {
         return `
-          <div class="atlas-card p-6">
-            <p class="text-body font-semibold text-primary">尚无关注领域</p>
-            <p class="mt-1 text-caption text-muted">创建领域并订阅信源后，抽取出的知识会先进入这里等待确认。</p>
+          <div class="space-y-4">
+            ${intro}
+            <div class="atlas-card p-6">
+              <p class="text-body font-semibold text-primary">尚无关注领域</p>
+              <p class="mt-1 text-caption text-muted">创建领域并订阅信源后，抽取出的知识会先进入这里等待确认。</p>
+            </div>
           </div>
         `;
       }
@@ -5806,7 +5816,7 @@
       const standaloneRelations = knowledgeStandaloneRelations(items);
       return `
         <div class="space-y-4">
-          <p class="text-caption leading-relaxed text-muted">对话与信源抽取产生的知识先进入这里；整合完成前只展示基础信息，完成后可查看连接方案。确认以实体为单位，实体关联的待入图关系可在卡片内勾选一并写入图谱。</p>
+          ${intro}
           <div class="flex flex-wrap items-center justify-between gap-3">
             <select onchange="changeKnowledgeDomain(this.value)" aria-label="筛选领域" class="rounded-control border border-[var(--border-default)] bg-surface px-3 py-1.5 text-body font-medium text-primary">
               <option value="" ${domainId ? "" : "selected"}>全部领域</option>
@@ -6968,7 +6978,7 @@
         });
       return `
         <div class="space-y-4">
-          <p class="text-caption text-muted">通过判断的领域提案会在这里等待确认；判断通过前不会创建候选。确认创建前可点击“查看”编辑名称、定义与信源，忽略会彻底删除候选与判断记录。</p>
+          <p class="text-caption text-muted">通过判断的领域提案在这里等待确认；确认创建后才会生成种子领域、领域根节点与信源订阅。确认前可在“查看”中编辑名称、定义与信源，忽略会彻底删除候选与判断记录。</p>
           ${visible.length === 0
             ? `<div class="atlas-card p-6"><p class="text-body font-semibold text-primary">暂无待确认候选领域</p><p class="mt-1 text-caption leading-relaxed text-muted">双击 Atlas 悬浮球，描述想持续追踪的方向；Atlas 会先做联网核验与领域判断，通过后才会出现在这里。</p></div>`
             : `<div class="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 xl:grid-cols-3">${visible.map(candidateCardHtml).join("")}</div>`}
@@ -10608,7 +10618,7 @@
       return `
         <div class="space-y-6">
           <section class="space-y-3">
-            <p class="text-caption leading-relaxed text-muted">只展示执行单元工作量与需要关注的异常；工具函数名与正常调用明细不展示。</p>
+            <p class="text-caption leading-relaxed text-muted">汇总执行单元工作量与采集诊断；可切换时间范围与领域范围，展开异常可查看失败运行。正常调用明细与工具函数名不展示。</p>
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <h3 class="text-body font-bold text-primary">执行单元工作量（近 ${opsDays} 天）</h3>
@@ -10782,7 +10792,7 @@
       };
       return `
         <div class="space-y-4">
-          <p class="text-caption leading-relaxed text-muted">只读展示待确认知识、信源变更、任务结果与 AI 推断；确认操作仍在领域演化与 Action 卡片完成。</p>
+          <p class="text-caption leading-relaxed text-muted">只读汇总待确认知识、信源变更、任务结果与 AI 推断，可按领域、类型与时间范围筛选；确认操作仍在领域演化与 Action 卡片完成。</p>
           <div class="flex flex-wrap items-center gap-2">
             <select onchange="changeOpsChangeDomain(this.value)" aria-label="筛选领域" class="rounded-control border border-[var(--border-default)] bg-surface px-3 py-1.5 text-caption font-medium text-primary">
               <option value="">全部领域</option>

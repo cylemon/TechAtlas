@@ -116,8 +116,9 @@ export function ContentChangesSection({
   return (
     <div className="space-y-4">
       <p className="text-caption leading-relaxed text-muted">
-        只读展示待确认知识、信源变更、任务结果与 AI
-        推断；确认操作仍在领域演化与 Action 卡片完成。
+        只读汇总待确认知识、信源变更、任务结果与 AI
+        推断，可按领域、类型与时间范围筛选；确认操作仍在领域演化与 Action
+        卡片完成。
       </p>
 
       <div className="flex flex-wrap items-center gap-2">
