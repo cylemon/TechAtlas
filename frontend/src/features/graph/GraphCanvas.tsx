@@ -58,6 +58,92 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
+type SavedPositionsFormat = "absolute" | "offset";
+
+interface StoredNodePositions {
+  version: 2;
+  positions: Record<string, GraphPosition>;
+}
+
+function isGraphPosition(value: unknown): value is GraphPosition {
+  if (typeof value !== "object" || value === null) return false;
+  const candidate = value as Partial<GraphPosition>;
+  return (
+    typeof candidate.x === "number" &&
+    typeof candidate.y === "number" &&
+    Number.isFinite(candidate.x) &&
+    Number.isFinite(candidate.y)
+  );
+}
+
+function readStoredNodePositions(storageKey: string): {
+  format: SavedPositionsFormat;
+  positions: Record<string, GraphPosition>;
+} {
+  try {
+    const raw = window.localStorage.getItem(
+      `${storageKey}.node-positions`,
+    );
+    if (!raw) return { format: "absolute", positions: {} };
+    const parsed = JSON.parse(raw) as unknown;
+    if (typeof parsed !== "object" || parsed === null) {
+      return { format: "absolute", positions: {} };
+    }
+    const record = parsed as Record<string, unknown>;
+    const versioned = record.version === 2;
+    const source =
+      versioned &&
+      typeof record.positions === "object" &&
+      record.positions !== null
+        ? (record.positions as Record<string, unknown>)
+        : versioned
+          ? {}
+          : record;
+    const positions: Record<string, GraphPosition> = {};
+    for (const [id, value] of Object.entries(source)) {
+      if (isGraphPosition(value)) {
+        positions[id] = { x: value.x, y: value.y };
+      }
+    }
+    // Records written before absolute coordinates were introduced store
+    // drag offsets relative to the computed layout.
+    return {
+      format:
+        versioned || Object.keys(positions).length === 0
+          ? "absolute"
+          : "offset",
+      positions,
+    };
+  } catch {
+    return { format: "absolute", positions: {} };
+  }
+}
+
+function writeStoredNodePositions(
+  storageKey: string,
+  positions: Record<string, GraphPosition>,
+): void {
+  try {
+    const payload: StoredNodePositions = { version: 2, positions };
+    window.localStorage.setItem(
+      `${storageKey}.node-positions`,
+      JSON.stringify(payload),
+    );
+  } catch {
+    // Local storage is best effort.
+  }
+}
+
+function resolveSavedPosition(
+  base: GraphPosition,
+  saved: GraphPosition,
+  format: SavedPositionsFormat,
+): GraphPosition {
+  return format === "absolute"
+    ? saved
+    : { x: base.x + saved.x, y: base.y + saved.y };
+}
+
 interface EdgeGeometry {
   x1: number;
   y1: number;
@@ -132,16 +218,21 @@ export function GraphCanvas({
   const [zoomDraft, setZoomDraft] = useState<string | null>(null);
   const cancelZoomEditRef = useRef(false);
   const [dragging, setDragging] = useState(false);
-  const [nodeOffsets, setNodeOffsets] = useState<
+  const [savedPositions, setSavedPositions] = useState<
     Record<string, GraphPosition>
   >({});
-  const [offsetsReadyKey, setOffsetsReadyKey] = useState<
+  const [savedPositionsFormat, setSavedPositionsFormat] =
+    useState<SavedPositionsFormat>("absolute");
+  const [savedPositionsReadyKey, setSavedPositionsReadyKey] = useState<
     string | null
   >(null);
   const viewportRef = useRef(viewport);
   const fittedKeyRef = useRef<string | null>(null);
   const renderedNodeIdsRef = useRef<Set<string>>(new Set());
-  const nodeOffsetsRef = useRef(nodeOffsets);
+  const savedPositionsRef = useRef(savedPositions);
+  const savedPositionsFormatRef =
+    useRef<SavedPositionsFormat>("absolute");
+  const positionsRef = useRef<Map<string, GraphPosition>>(new Map());
   const layoutCacheRef = useRef<{
     storageKey: string;
     signature: string;
@@ -160,6 +251,7 @@ export function GraphCanvas({
     originX: number;
     originY: number;
     moved: boolean;
+    promoted: boolean;
   } | null>(null);
   const suppressClickRef = useRef(false);
 
@@ -183,41 +275,44 @@ export function GraphCanvas({
     [nodes.length],
   );
 
-  const positions = useMemo(() => {
-    const cached = layoutCacheRef.current;
-    if (
-      cached?.storageKey === storageKey &&
-      cached.signature === signature
-    ) {
-      return cached.positions;
+  // The layout cache stores base positions; saved coordinates are overlaid
+  // only where the user (or a previous session) pinned a node.
+  const applySavedPositions = (
+    base: Map<string, GraphPosition>,
+  ): Map<string, GraphPosition> => {
+    const saved = savedPositionsRef.current;
+    if (Object.keys(saved).length === 0) return base;
+    const format = savedPositionsFormatRef.current;
+    const next = new Map(base);
+    for (const [id, savedPosition] of Object.entries(saved)) {
+      const position = next.get(id);
+      if (!position) continue;
+      next.set(
+        id,
+        resolveSavedPosition(position, savedPosition, format),
+      );
     }
-    // An empty cached map means the first payload has not arrived yet; run
-    // the full layout for that first batch instead of treating every node
-    // as an incremental addition on an expanding spiral.
-    if (
-      !cached ||
-      cached.storageKey !== storageKey ||
-      cached.positions.size === 0
-    ) {
-      const next = layoutGraph(nodes, edges);
-      layoutCacheRef.current = {
-        storageKey,
-        signature,
-        positions: next,
-      };
-      return next;
-    }
+    return next;
+  };
 
-    // Keep existing nodes stable and place only newly arrived nodes near
-    // their neighbours. A full force layout on every incremental update
-    // makes large graphs jump and is prohibitively expensive.
-    const next = new Map(cached.positions);
-    const currentIds = new Set(nodes.map((node) => node.id));
+  // Keep existing nodes stable and place only newly arrived nodes near their
+  // neighbours. A full force layout on every incremental update would make
+  // large graphs jump and is prohibitively expensive.
+  const placeIncrementalNodes = (
+    base: Map<string, GraphPosition>,
+    graphNodes: GraphNode[],
+    graphEdges: GraphEdge[],
+  ): Map<string, GraphPosition> => {
+    const next = new Map(base);
+    const currentIds = new Set(graphNodes.map((node) => node.id));
     for (const id of [...next.keys()]) {
       if (!currentIds.has(id)) next.delete(id);
     }
+    // Anchor new nodes to the arrangement the user already saved instead of
+    // the freshly computed layout, which may have drifted from it.
+    const anchored = applySavedPositions(next);
     const neighbours = new Map<string, string[]>();
-    for (const edge of edges) {
+    for (const edge of graphEdges) {
       if (!next.has(edge.source_entity_id)) {
         neighbours.set(edge.source_entity_id, [
           ...(neighbours.get(edge.source_entity_id) ?? []),
@@ -231,8 +326,8 @@ export function GraphCanvas({
         ]);
       }
     }
-    const newNodes = nodes.filter((node) => !next.has(node.id));
-    const existing = [...next.values()];
+    const newNodes = graphNodes.filter((node) => !next.has(node.id));
+    const existing = [...anchored.values()];
     const graphCenter =
       existing.length > 0
         ? {
@@ -248,7 +343,7 @@ export function GraphCanvas({
     const minDy = metrics.height + 12;
     newNodes.forEach((node, index) => {
       const anchors = (neighbours.get(node.id) ?? [])
-        .map((id) => next.get(id))
+        .map((id) => anchored.get(id))
         .filter((position): position is GraphPosition =>
           Boolean(position),
         );
@@ -277,7 +372,7 @@ export function GraphCanvas({
           // Keep the last candidate as a fallback so an extremely crowded
           // graph does not stack a new node directly on its anchor.
           candidate = spot;
-          const free = [...next.values()].every(
+          const free = [...anchored.values()].every(
             (position) =>
               Math.abs(position.x - spot.x) >= minDx ||
               Math.abs(position.y - spot.y) >= minDy,
@@ -290,56 +385,122 @@ export function GraphCanvas({
         if (found) break;
       }
       next.set(node.id, candidate);
+      anchored.set(node.id, candidate);
     });
+    return next;
+  };
+
+  const positions = useMemo(() => {
+    const cached = layoutCacheRef.current;
+    if (
+      cached?.storageKey === storageKey &&
+      cached.signature === signature
+    ) {
+      return cached.positions;
+    }
+    // An empty cached map means the first payload has not arrived yet; run
+    // the full layout for that first batch instead of treating every node
+    // as an incremental addition on an expanding spiral.
+    if (
+      !cached ||
+      cached.storageKey !== storageKey ||
+      cached.positions.size === 0
+    ) {
+      const saved = savedPositionsRef.current;
+      const savedAbsolute =
+        savedPositionsFormatRef.current === "absolute" &&
+        Object.keys(saved).length > 0;
+      const seed = new Map<string, GraphPosition>();
+      if (savedAbsolute) {
+        for (const node of nodes) {
+          const position = saved[node.id];
+          if (position) seed.set(node.id, position);
+        }
+      }
+      // With a saved arrangement, treat every node that has no stored
+      // coordinate as newly admitted and place it around its neighbours
+      // instead of letting a fresh global layout scatter it.
+      const next = placeIncrementalNodes(
+        seed.size > 0 ? seed : layoutGraph(nodes, edges),
+        nodes,
+        edges,
+      );
+      layoutCacheRef.current = {
+        storageKey,
+        signature,
+        positions: next,
+      };
+      return next;
+    }
+
+    const next = placeIncrementalNodes(
+      cached.positions,
+      nodes,
+      edges,
+    );
     layoutCacheRef.current = {
       storageKey,
       signature,
       positions: next,
     };
     return next;
-  }, [signature, nodes, edges, storageKey, metrics]);
+    // Saved positions are read through refs; depending on their state makes
+    // the layout rebuild after a stored arrangement finishes loading.
+  }, [
+    signature,
+    nodes,
+    edges,
+    storageKey,
+    metrics,
+    savedPositions,
+    savedPositionsFormat,
+  ]);
 
   const displayPositions = useMemo(() => {
-    if (Object.keys(nodeOffsets).length === 0) return positions;
-    const next = new Map<string, GraphPosition>();
-    for (const [id, position] of positions) {
-      const offset = nodeOffsets[id];
+    if (Object.keys(savedPositions).length === 0) return positions;
+    const next = new Map(positions);
+    for (const [id, savedPosition] of Object.entries(
+      savedPositions,
+    )) {
+      const base = next.get(id);
+      if (!base) continue;
       next.set(
         id,
-        offset
-          ? {
-              x: position.x + offset.x,
-              y: position.y + offset.y,
-            }
-          : position,
+        resolveSavedPosition(
+          base,
+          savedPosition,
+          savedPositionsFormat,
+        ),
       );
     }
     return next;
-  }, [positions, nodeOffsets]);
+  }, [positions, savedPositions, savedPositionsFormat]);
 
   useEffect(() => {
-    nodeOffsetsRef.current = nodeOffsets;
-  }, [nodeOffsets]);
+    savedPositionsRef.current = savedPositions;
+  }, [savedPositions]);
 
   useEffect(() => {
-    setOffsetsReadyKey(null);
-    try {
-      const raw = window.localStorage.getItem(
-        `${storageKey}.node-positions`,
-      );
-      if (raw) {
-        const parsed = JSON.parse(raw) as Record<
-          string,
-          GraphPosition
-        >;
-        setNodeOffsets(parsed ?? {});
-      } else {
-        setNodeOffsets({});
-      }
-    } catch {
-      setNodeOffsets({});
+    savedPositionsFormatRef.current = savedPositionsFormat;
+  }, [savedPositionsFormat]);
+
+  useEffect(() => {
+    positionsRef.current = positions;
+  }, [positions]);
+
+  useEffect(() => {
+    setSavedPositionsReadyKey(null);
+    const stored = readStoredNodePositions(storageKey);
+    savedPositionsRef.current = stored.positions;
+    savedPositionsFormatRef.current = stored.format;
+    if (Object.keys(stored.positions).length > 0) {
+      // Discard any layout computed before the saved arrangement was read so
+      // the next render can seed the layout from the stored coordinates.
+      layoutCacheRef.current = null;
     }
-    setOffsetsReadyKey(storageKey);
+    setSavedPositions(stored.positions);
+    setSavedPositionsFormat(stored.format);
+    setSavedPositionsReadyKey(storageKey);
   }, [storageKey]);
 
   useEffect(() => {
@@ -369,7 +530,7 @@ export function GraphCanvas({
       size.width <= 0 ||
       size.height <= 0 ||
       displayPositions.size === 0 ||
-      offsetsReadyKey !== storageKey
+      savedPositionsReadyKey !== storageKey
     ) {
       return;
     }
@@ -395,7 +556,7 @@ export function GraphCanvas({
     dragging,
     metrics.scale,
     nodes,
-    offsetsReadyKey,
+    savedPositionsReadyKey,
     size.height,
     size.width,
     storageKey,
@@ -537,17 +698,16 @@ export function GraphCanvas({
   ) => {
     if (event.button !== 0) return;
     event.stopPropagation();
-    const offset = nodeOffsetsRef.current[nodeId] ?? {
-      x: 0,
-      y: 0,
-    };
+    const origin = displayPositions.get(nodeId);
+    if (!origin) return;
     nodeDragRef.current = {
       nodeId,
       startX: event.clientX,
       startY: event.clientY,
-      originX: offset.x,
-      originY: offset.y,
+      originX: origin.x,
+      originY: origin.y,
       moved: false,
+      promoted: false,
     };
     suppressClickRef.current = false;
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -561,37 +721,68 @@ export function GraphCanvas({
     event.stopPropagation();
     const dx = (event.clientX - drag.startX) / viewportRef.current.zoom;
     const dy = (event.clientY - drag.startY) / viewportRef.current.zoom;
-    if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+    if (!drag.moved && Math.abs(dx) <= 3 && Math.abs(dy) <= 3) {
+      return;
+    }
+    if (!drag.moved) {
       drag.moved = true;
       suppressClickRef.current = true;
     }
-    setNodeOffsets((current) => ({
-      ...current,
+    if (!drag.promoted) {
+      // Freeze the entire current arrangement in absolute coordinates the
+      // first time the user moves a node, so later layout recomputations
+      // cannot shift the neighbours they have arranged around.
+      const frozen: Record<string, GraphPosition> = {};
+      const saved = savedPositionsRef.current;
+      const format = savedPositionsFormatRef.current;
+      for (const [id, position] of positionsRef.current) {
+        const savedPosition = saved[id];
+        frozen[id] = savedPosition
+          ? resolveSavedPosition(position, savedPosition, format)
+          : position;
+      }
+      savedPositionsRef.current = frozen;
+      savedPositionsFormatRef.current = "absolute";
+      setSavedPositionsFormat("absolute");
+      drag.promoted = true;
+    }
+    const next = {
+      ...savedPositionsRef.current,
       [drag.nodeId]: {
         x: drag.originX + dx,
         y: drag.originY + dy,
       },
-    }));
+    };
+    savedPositionsRef.current = next;
+    setSavedPositions(next);
   };
 
   const handleNodePointerUp = (
     event: ReactPointerEvent<SVGGElement>,
   ) => {
-    if (!nodeDragRef.current) return;
+    const drag = nodeDragRef.current;
+    if (!drag) return;
     event.stopPropagation();
     nodeDragRef.current = null;
-    try {
-      window.localStorage.setItem(
-        `${storageKey}.node-positions`,
-        JSON.stringify(nodeOffsetsRef.current),
-      );
-    } catch {
-      // Local storage is best effort.
+    if (!drag.moved) return;
+    // Persist the whole arrangement rather than only the dragged node, so
+    // restarting the app restores exactly what the user saw.
+    const frozen: Record<string, GraphPosition> = {};
+    for (const [id, position] of positionsRef.current) {
+      frozen[id] = savedPositionsRef.current[id] ?? position;
     }
+    savedPositionsRef.current = frozen;
+    savedPositionsFormatRef.current = "absolute";
+    setSavedPositions(frozen);
+    setSavedPositionsFormat("absolute");
+    writeStoredNodePositions(storageKey, frozen);
   };
 
   const resetNodePositions = () => {
-    setNodeOffsets({});
+    savedPositionsRef.current = {};
+    savedPositionsFormatRef.current = "absolute";
+    setSavedPositions({});
+    setSavedPositionsFormat("absolute");
     try {
       window.localStorage.removeItem(
         `${storageKey}.node-positions`,

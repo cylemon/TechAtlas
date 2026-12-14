@@ -1696,7 +1696,7 @@
         searchOpen: false,
         searchActiveIndex: 0,
         viewports: {},
-        offsets: {},
+        savedPositions: {},
         layouts: {},
         fitted: {},
         nodeDrag: null,
@@ -2477,28 +2477,62 @@
       return positions;
     }
 
-    function loadGraphOffsets(domainId) {
-      if (state.graph.offsets[domainId]) return state.graph.offsets[domainId];
-      let stored = {};
+    function loadGraphPositions(domainId) {
+      if (state.graph.savedPositions[domainId]) return state.graph.savedPositions[domainId];
+      let format = "absolute";
+      let positions = {};
       try {
         const raw = window.localStorage.getItem(`techatlas.prototype.graph.positions.${domainId}`);
-        if (raw) stored = JSON.parse(raw) || {};
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+            const versioned = parsed.version === 2;
+            const source = versioned
+              ? parsed.positions && typeof parsed.positions === "object"
+                ? parsed.positions
+                : {}
+              : parsed;
+            Object.entries(source).forEach(([id, value]) => {
+              if (
+                value &&
+                typeof value === "object" &&
+                typeof value.x === "number" &&
+                typeof value.y === "number" &&
+                Number.isFinite(value.x) &&
+                Number.isFinite(value.y)
+              ) {
+                positions[id] = { x: value.x, y: value.y };
+              }
+            });
+            // Records written before absolute coordinates were introduced
+            // store drag offsets relative to the computed layout.
+            format = !versioned && Object.keys(positions).length > 0 ? "offset" : "absolute";
+          }
+        }
       } catch (error) {
-        stored = {};
+        format = "absolute";
+        positions = {};
       }
-      state.graph.offsets[domainId] = stored;
-      return stored;
+      state.graph.savedPositions[domainId] = { format, positions };
+      return state.graph.savedPositions[domainId];
     }
 
-    function saveGraphOffsets(domainId) {
+    function saveGraphPositions(domainId, positions) {
+      state.graph.savedPositions[domainId] = { format: "absolute", positions };
       try {
         window.localStorage.setItem(
           `techatlas.prototype.graph.positions.${domainId}`,
-          JSON.stringify(state.graph.offsets[domainId] || {}),
+          JSON.stringify({ version: 2, positions }),
         );
       } catch (error) {
         /* best effort */
       }
+    }
+
+    function resolveSavedGraphPosition(base, saved, format) {
+      return format === "absolute"
+        ? saved
+        : { x: base.x + saved.x, y: base.y + saved.y };
     }
 
     function graphPositions(domainId) {
@@ -2507,11 +2541,16 @@
         state.graph.layouts[domainId] = layoutGraph(data.nodes, data.edges);
       }
       const base = state.graph.layouts[domainId];
-      const offsets = loadGraphOffsets(domainId);
+      const saved = loadGraphPositions(domainId);
       const positions = new Map();
       base.forEach((position, id) => {
-        const offset = offsets[id] || { x: 0, y: 0 };
-        positions.set(id, { x: position.x + offset.x, y: position.y + offset.y });
+        const savedPosition = saved.positions[id];
+        positions.set(
+          id,
+          savedPosition
+            ? resolveSavedGraphPosition(position, savedPosition, saved.format)
+            : position,
+        );
       });
       return positions;
     }
@@ -2618,7 +2657,7 @@
     function graphResetNodePositions() {
       const domainId = state.graph.domainId;
       if (!domainId) return;
-      state.graph.offsets[domainId] = {};
+      state.graph.savedPositions[domainId] = { format: "absolute", positions: {} };
       try {
         window.localStorage.removeItem(`techatlas.prototype.graph.positions.${domainId}`);
       } catch (error) {
@@ -3851,8 +3890,8 @@
       event.stopPropagation();
       const domainId = state.graph.domainId;
       if (!domainId) return;
-      const offsets = loadGraphOffsets(domainId);
-      const origin = offsets[nodeId] || { x: 0, y: 0 };
+      const origin = graphPositions(domainId).get(nodeId);
+      if (!origin) return;
       state.graph.nodeDrag = {
         nodeId,
         startX: event.clientX,
@@ -3860,6 +3899,7 @@
         originX: origin.x,
         originY: origin.y,
         moved: false,
+        promoted: false,
       };
       state.graph.suppressClick = false;
     }
@@ -3883,15 +3923,33 @@
     function handleGraphPointerMove(event) {
       const drag = state.graph.nodeDrag;
       if (drag) {
-        const viewport = graphViewportFor(state.graph.domainId);
+        const domainId = state.graph.domainId;
+        const viewport = graphViewportFor(domainId);
         const dx = (event.clientX - drag.startX) / viewport.zoom;
         const dy = (event.clientY - drag.startY) / viewport.zoom;
-        if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+        if (!drag.moved && Math.abs(dx) <= 3 && Math.abs(dy) <= 3) return;
+        if (!drag.moved) {
           drag.moved = true;
           state.graph.suppressClick = true;
         }
-        const offsets = loadGraphOffsets(state.graph.domainId);
-        offsets[drag.nodeId] = { x: drag.originX + dx, y: drag.originY + dy };
+        if (!drag.promoted) {
+          // Freeze the entire current arrangement in absolute coordinates
+          // the first time the user moves a node.
+          const frozen = {};
+          graphPositions(domainId).forEach((position, id) => {
+            frozen[id] = { x: position.x, y: position.y };
+          });
+          state.graph.savedPositions[domainId] = { format: "absolute", positions: frozen };
+          drag.promoted = true;
+        }
+        const saved = state.graph.savedPositions[domainId];
+        state.graph.savedPositions[domainId] = {
+          format: "absolute",
+          positions: {
+            ...saved.positions,
+            [drag.nodeId]: { x: drag.originX + dx, y: drag.originY + dy },
+          },
+        };
         renderGraphSvg();
         return;
       }
@@ -3908,7 +3966,14 @@
 
     function handleGraphPointerUp() {
       if (state.graph.nodeDrag) {
-        if (state.graph.nodeDrag.moved) saveGraphOffsets(state.graph.domainId);
+        if (state.graph.nodeDrag.moved && state.graph.domainId) {
+          const domainId = state.graph.domainId;
+          const frozen = {};
+          graphPositions(domainId).forEach((position, id) => {
+            frozen[id] = { x: position.x, y: position.y };
+          });
+          saveGraphPositions(domainId, frozen);
+        }
         state.graph.nodeDrag = null;
       }
       if (state.graph.panDrag) state.graph.panDrag = null;
