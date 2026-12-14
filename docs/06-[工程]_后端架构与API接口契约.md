@@ -437,6 +437,13 @@ JSON
   - **Query 参数**：`domain_id`、`include_inferred=true`、`include_superseded=false`、`status=VERIFIED`、`entity_type`、`relation_type`、`evidence_source_id`。省略 `domain_id` 时取有实体的首个领域；显式不存在的领域返回 404 `DOMAIN_NOT_FOUND`。`entity_type` 过滤节点，端点被过滤掉的边不会返回；`evidence_source_id` 返回该信源直接绑定的实体与关系，以及这些关系的端点实体。
   - **响应 `data`**：`{ "domain_id": "...", "domain_name": "...", "domains": [{ "id", "name", "entity_count" }], "nodes": [...], "edges": [...], "orphan_count": 0, "superseded_edge_count": 0, "legend": {...} }`。`domains` 列出有 `VERIFIED` 实体的领域（每个领域至少有一个根节点），前端视界切换器不再按实体数过滤，直接使用 `/domains` 列表以覆盖历史空领域；节点附带 `degree` 与 `is_root`，根节点可作为画布锚点。事实节点的校准分字段保留在响应中，仅用于系统内部审计，不在画布或详情界面展示。`AI_INFERRED` 节点/边没有证据校准确认分，画布节点标签显示“AI 推断”，详情抽屉只展示 `inference_rationale` 与“不绑定原文证据”的说明；`PENDING_ADMISSION` 候选不出现在图谱中。
   - **已替代边**：默认排除 `superseded_at` 非空的关系，`superseded_edge_count` 仍返回可查看数量；`include_superseded=true` 时返回这些关系，前端淡显点线，详情显示“已替代”审计说明。
+- **`GET /api/v1/graph/positions`**（读取领域节点排列）
+  - **Query 参数**：`domain_id`（必填；领域不存在返回 404 `DOMAIN_NOT_FOUND`）。
+  - **响应 `data`**：`{ "domain_id": "...", "positions": { "ent_...": { "x": 12.5, "y": -34 } }, "updated_at": null }`。坐标为用户手动拖拽后的绝对画布坐标；无保存记录时 `positions={}`、`updated_at=null`。
+- **`PUT /api/v1/graph/positions`**（保存领域节点排列）
+  - **请求体**：`{ "domain_id": "dom_...", "positions": { "ent_...": { "x": 12.5, "y": -34 } } }`；整表覆盖保存，最多 5000 个节点，坐标须为有限数值（绝对值 ≤ 1,000,000），空对象表示清除排列。
+  - **行为**：写入 `graph_layouts` 表（每个领域一行 JSON），不修改实体/关系；重启系统或清理浏览器数据后仍可恢复。
+  - **响应 `data`**：`{ "domain_id", "positions", "updated_at" }`。
 - **`POST /api/v1/graph/relink`**（画布“重算关系”）
   - **请求体**：`{ "domain_id": "dom_...", "entity_ids": ["ent_..."]? }`；省略 `entity_ids` 时复核整个领域的已验证关系，提供时只复核这些节点一跳内的边。
   - **行为**：创建 `GRAPH_BRIDGE` 后台任务（`mode=RELINK`，`scope=DOMAIN | NEIGHBORHOOD`）；同领域已有 PENDING 邻域任务时合并实体，RUNNING 邻域任务会为新增邻域排队后续任务；全域任务直接返回现有任务。任务先为孤立节点补全关系，再由模型复核所有状态为 `VERIFIED` 的直接边（领域根节点边除外）；AI 推断、原文证据与用户确认的直接边均可被经过现有中间节点的两跳路径替代。原边写 `superseded_by_relation_id` / `superseded_at`，不物理删除。全域单次复核 12 条，`truncated=true` 时通过 `next_offset` 由周度水位扫描继续。

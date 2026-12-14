@@ -190,6 +190,13 @@ interface GraphCanvasProps {
   nodes: GraphNode[];
   edges: GraphEdge[];
   storageKey: string;
+  storedPositions: {
+    ready: boolean;
+    positions: Record<string, GraphPosition>;
+  };
+  onSavePositions: (
+    positions: Record<string, GraphPosition>,
+  ) => void;
   selectedNodeId: string | null;
   selectedEdgeId: string | null;
   focusRequest: GraphFocusRequest | null;
@@ -202,6 +209,8 @@ export function GraphCanvas({
   nodes,
   edges,
   storageKey,
+  storedPositions,
+  onSavePositions,
   selectedNodeId,
   selectedEdgeId,
   focusRequest,
@@ -233,6 +242,7 @@ export function GraphCanvas({
   const savedPositionsFormatRef =
     useRef<SavedPositionsFormat>("absolute");
   const positionsRef = useRef<Map<string, GraphPosition>>(new Map());
+  const migratedStorageKeysRef = useRef<Set<string>>(new Set());
   const layoutCacheRef = useRef<{
     storageKey: string;
     signature: string;
@@ -489,19 +499,43 @@ export function GraphCanvas({
   }, [positions]);
 
   useEffect(() => {
+    // A save response may land mid-drag; keep the in-progress arrangement.
+    if (nodeDragRef.current) return;
     setSavedPositionsReadyKey(null);
+    if (!storedPositions.ready) return;
+    const remote = storedPositions.positions;
+    if (Object.keys(remote).length > 0) {
+      savedPositionsRef.current = remote;
+      savedPositionsFormatRef.current = "absolute";
+      // Discard any layout computed before the saved arrangement was read so
+      // the next render can seed the layout from the stored coordinates.
+      layoutCacheRef.current = null;
+      setSavedPositions(remote);
+      setSavedPositionsFormat("absolute");
+      setSavedPositionsReadyKey(storageKey);
+      return;
+    }
+    // The backend has no arrangement yet: fall back to the browser-local
+    // record left by the localStorage-only version. Absolute records are
+    // migrated immediately; offset records migrate on the next drag.
     const stored = readStoredNodePositions(storageKey);
     savedPositionsRef.current = stored.positions;
     savedPositionsFormatRef.current = stored.format;
     if (Object.keys(stored.positions).length > 0) {
-      // Discard any layout computed before the saved arrangement was read so
-      // the next render can seed the layout from the stored coordinates.
       layoutCacheRef.current = null;
     }
     setSavedPositions(stored.positions);
     setSavedPositionsFormat(stored.format);
     setSavedPositionsReadyKey(storageKey);
-  }, [storageKey]);
+    if (
+      stored.format === "absolute" &&
+      Object.keys(stored.positions).length > 0 &&
+      !migratedStorageKeysRef.current.has(storageKey)
+    ) {
+      migratedStorageKeysRef.current.add(storageKey);
+      onSavePositions(stored.positions);
+    }
+  }, [storageKey, storedPositions]);
 
   useEffect(() => {
     const element = containerRef.current;
@@ -698,6 +732,7 @@ export function GraphCanvas({
   ) => {
     if (event.button !== 0) return;
     event.stopPropagation();
+    if (savedPositionsReadyKey !== storageKey) return;
     const origin = displayPositions.get(nodeId);
     if (!origin) return;
     nodeDragRef.current = {
@@ -776,9 +811,11 @@ export function GraphCanvas({
     setSavedPositions(frozen);
     setSavedPositionsFormat("absolute");
     writeStoredNodePositions(storageKey, frozen);
+    onSavePositions(frozen);
   };
 
   const resetNodePositions = () => {
+    if (savedPositionsReadyKey !== storageKey) return;
     savedPositionsRef.current = {};
     savedPositionsFormatRef.current = "absolute";
     setSavedPositions({});
@@ -790,6 +827,7 @@ export function GraphCanvas({
     } catch {
       // Local storage is best effort.
     }
+    onSavePositions({});
     setViewport(
       fitViewport(
         positions,

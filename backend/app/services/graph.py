@@ -1,15 +1,18 @@
 from __future__ import annotations
 
 import json
+import math
 from collections import defaultdict
 from datetime import UTC, datetime
 
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.db.base import utcnow
 from app.db.models import (
     Entity,
     EvidenceLink,
+    GraphLayout,
     Relation,
     SeedDomain,
     Source,
@@ -54,6 +57,40 @@ def _json_list(value: str | None) -> list[str]:
     if not isinstance(parsed, list):
         return []
     return [item for item in parsed if isinstance(item, str)]
+
+
+def _positions_map(
+    value: str | None,
+) -> dict[str, dict[str, float]]:
+    if not value:
+        return {}
+    try:
+        parsed = json.loads(value)
+    except (TypeError, ValueError):
+        return {}
+    if not isinstance(parsed, dict):
+        return {}
+    positions: dict[str, dict[str, float]] = {}
+    for entity_id, position in parsed.items():
+        if not isinstance(entity_id, str) or not isinstance(
+            position, dict
+        ):
+            continue
+        x = position.get("x")
+        y = position.get("y")
+        if (
+            isinstance(x, (int, float))
+            and not isinstance(x, bool)
+            and isinstance(y, (int, float))
+            and not isinstance(y, bool)
+            and math.isfinite(x)
+            and math.isfinite(y)
+        ):
+            positions[entity_id] = {
+                "x": float(x),
+                "y": float(y),
+            }
+    return positions
 
 
 def _entity_out(entity: Entity, degree: int = 0) -> dict:
@@ -145,7 +182,7 @@ def _link_out(link: EvidenceLink, source: Source | None) -> dict:
 
 
 class GraphService:
-    """Read-only graph projections for the canvas and inspector drawer."""
+    """Graph projections plus the canvas layout persisted per domain."""
 
     def __init__(
         self,
@@ -250,6 +287,67 @@ class GraphService:
                 "superseded_edge_count": superseded_edge_count,
                 "legend": self._legend(),
             }
+
+    async def get_positions(self, domain_id: str) -> dict:
+        async with self._session_factory() as session:
+            await self._require_domain(session, domain_id)
+            layout = await session.get(GraphLayout, domain_id)
+            return {
+                "domain_id": domain_id,
+                "positions": _positions_map(
+                    layout.positions_json if layout else None
+                ),
+                "updated_at": (
+                    _iso_utc(layout.updated_at)
+                    if layout is not None
+                    else None
+                ),
+            }
+
+    async def save_positions(
+        self,
+        domain_id: str,
+        positions: dict[str, dict[str, float]],
+    ) -> dict:
+        serialized = json.dumps(
+            positions,
+            ensure_ascii=False,
+            separators=(",", ":"),
+            sort_keys=True,
+        )
+        now = utcnow()
+        async with self._session_factory() as session:
+            await self._require_domain(session, domain_id)
+            layout = await session.get(GraphLayout, domain_id)
+            if layout is None:
+                session.add(
+                    GraphLayout(
+                        domain_id=domain_id,
+                        positions_json=serialized,
+                        updated_at=now,
+                    )
+                )
+            else:
+                layout.positions_json = serialized
+                layout.updated_at = now
+            await session.commit()
+        return {
+            "domain_id": domain_id,
+            "positions": positions,
+            "updated_at": _iso_utc(now),
+        }
+
+    @staticmethod
+    async def _require_domain(
+        session: AsyncSession, domain_id: str
+    ) -> SeedDomain:
+        domain = await session.get(SeedDomain, domain_id)
+        if domain is None:
+            raise NotFoundError(
+                "领域不存在或已被删除。",
+                code=DOMAIN_NOT_FOUND,
+            )
+        return domain
 
     async def get_entity_detail(self, entity_id: str) -> dict:
         async with self._session_factory() as session:

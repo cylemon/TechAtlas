@@ -230,6 +230,26 @@ class SeedDomain(Base):
     )
 
 
+class GraphLayout(Base):
+    """User-arranged canvas coordinates for one domain's graph.
+
+    The whole per-domain map is stored as JSON because positions are pure view
+    state: they reference entity ids but do not participate in graph queries.
+    """
+
+    __tablename__ = "graph_layouts"
+
+    domain_id: Mapped[str] = mapped_column(
+        String, ForeignKey("seed_domains.id"), primary_key=True
+    )
+    positions_json: Mapped[str] = mapped_column(
+        Text, nullable=False, default="{}"
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow, onupdate=utcnow
+    )
+
+
 class Source(Base):
     __tablename__ = "sources"
     __table_args__ = (

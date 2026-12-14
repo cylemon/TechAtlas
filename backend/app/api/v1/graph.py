@@ -20,6 +20,8 @@ from app.schemas.graph import (
     GraphEditOut,
     GraphEntityPatch,
     GraphOut,
+    GraphPositionsInput,
+    GraphPositionsOut,
     GraphRelationPatch,
     GraphRelinkInput,
     GraphRelinkOut,
@@ -63,6 +65,36 @@ async def get_graph(
             entity_type=entity_type,
             relation_type=relation_type,
             evidence_source_id=evidence_source_id,
+        )
+    )
+
+
+@router.get(
+    "/graph/positions",
+    response_model=ApiEnvelope[GraphPositionsOut],
+)
+async def get_graph_positions(
+    service: GraphServiceDep,
+    domain_id: str = Query(..., min_length=1),
+):
+    return _ok(await service.get_positions(domain_id))
+
+
+@router.put(
+    "/graph/positions",
+    response_model=ApiEnvelope[GraphPositionsOut],
+)
+async def save_graph_positions(
+    payload: GraphPositionsInput,
+    service: GraphServiceDep,
+):
+    return _ok(
+        await service.save_positions(
+            payload.domain_id,
+            {
+                entity_id: position.model_dump()
+                for entity_id, position in payload.positions.items()
+            },
         )
     )
 

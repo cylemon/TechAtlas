@@ -9,6 +9,8 @@ import { api } from "../../lib/api";
 import type {
   BackgroundJob,
   GraphEntityPatchInput,
+  GraphNodePosition,
+  GraphPositionsResponse,
   GraphRelationPatchInput,
   GraphRelinkJob,
 } from "../../lib/types";
@@ -27,6 +29,43 @@ export function useGraph(
     staleTime: 5_000,
     refetchInterval: GRAPH_AUTO_REFRESH_MS,
     refetchIntervalInBackground: false,
+  });
+}
+
+/**
+ * Node coordinates are view state backed by the local backend. The query is
+ * fetched once per domain visit; drag saves update the cache directly so a
+ * background refetch cannot overwrite an arrangement being edited.
+ */
+export function useGraphPositions(domainId: string | null) {
+  return useQuery({
+    queryKey: ["graph", "positions", domainId],
+    queryFn: () => api.getGraphPositions(domainId as string),
+    enabled: domainId !== null,
+    staleTime: Infinity,
+    gcTime: 30 * 60_000,
+    refetchOnWindowFocus: false,
+  });
+}
+
+export function useSaveGraphPositions() {
+  const queryClient = useQueryClient();
+  return useMutation<
+    GraphPositionsResponse,
+    Error,
+    {
+      domainId: string;
+      positions: Record<string, GraphNodePosition>;
+    }
+  >({
+    mutationFn: ({ domainId, positions }) =>
+      api.saveGraphPositions(domainId, positions),
+    onSuccess: (data, variables) => {
+      queryClient.setQueryData(
+        ["graph", "positions", variables.domainId],
+        data,
+      );
+    },
   });
 }
 

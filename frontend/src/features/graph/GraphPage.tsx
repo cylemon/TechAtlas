@@ -1,15 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { useToast } from "../../components/Toast";
 import { useDomains } from "../domains/queries";
 import { GraphCanvas, type GraphFocusRequest } from "./GraphCanvas";
 import { GraphRelinkButton } from "./GraphRelinkButton";
 import { GraphSearch } from "./GraphSearch";
 import { InspectorDrawer } from "./InspectorDrawer";
 import { ENTITY_TYPE_LABELS } from "./graphLabels";
+import type { GraphPosition } from "./graphLayout";
 import {
   useEntityDetail,
   useGraph,
+  useGraphPositions,
   useRelationDetail,
+  useSaveGraphPositions,
 } from "./queries";
 
 const ENTITY_LEGEND = [
@@ -100,6 +104,7 @@ export function GraphPage({
   const [focusRequest, setFocusRequest] =
     useState<GraphFocusRequest | null>(null);
   const selectorRef = useRef<HTMLDivElement>(null);
+  const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
   const focusNonceRef = useRef(0);
   const seenNodeIdsRef = useRef<Set<string>>(new Set());
   const seenEdgeIdsRef = useRef<Set<string>>(new Set());
@@ -121,6 +126,45 @@ export function GraphPage({
     selectableDomains[0] ??
     null;
   const domainId = activeDomain?.id ?? null;
+  const { showToast } = useToast();
+  const positionsQuery = useGraphPositions(domainId);
+  const savePositionsMutation = useSaveGraphPositions();
+  const storedPositions = useMemo(
+    () => ({
+      ready:
+        domainId === null ||
+        positionsQuery.isSuccess ||
+        positionsQuery.isError,
+      positions: positionsQuery.data?.positions ?? {},
+    }),
+    [
+      domainId,
+      positionsQuery.data,
+      positionsQuery.isError,
+      positionsQuery.isSuccess,
+    ],
+  );
+  const saveNodePositions = (positions: Record<string, GraphPosition>) => {
+    if (domainId === null) return;
+    const targetDomainId = domainId;
+    // Serialize saves so quick successive drags cannot land out of order and
+    // overwrite the newest arrangement with an older snapshot.
+    saveQueueRef.current = saveQueueRef.current
+      .catch(() => undefined)
+      .then(async () => {
+        try {
+          await savePositionsMutation.mutateAsync({
+            domainId: targetDomainId,
+            positions,
+          });
+        } catch {
+          showToast(
+            "节点位置保存失败，已暂存在本地。",
+            "error",
+          );
+        }
+      });
+  };
 
   useEffect(() => {
     onActiveDomainChange?.(
@@ -279,6 +323,8 @@ export function GraphPage({
         selectedNodeId={selectedNodeId}
         selectedEdgeId={selectedEdgeId}
         focusRequest={focusRequest}
+        storedPositions={storedPositions}
+        onSavePositions={saveNodePositions}
         onSelectNode={selectNode}
         onSelectEdge={selectRelation}
         onClearSelection={closeDrawer}

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 from typing import Literal
 
 from pydantic import (
@@ -182,6 +183,66 @@ class GraphLegendItemOut(BaseModel):
 class GraphLegendOut(BaseModel):
     entity_types: list[GraphLegendItemOut]
     edge_kinds: list[GraphLegendItemOut]
+
+
+MAX_GRAPH_POSITIONS = 5000
+MAX_GRAPH_COORDINATE = 1_000_000.0
+
+
+class GraphNodePosition(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    x: float
+    y: float
+
+    @field_validator("x", "y")
+    @classmethod
+    def _finite_coordinate(cls, value: float) -> float:
+        if (
+            not math.isfinite(value)
+            or abs(value) > MAX_GRAPH_COORDINATE
+        ):
+            raise ValueError("节点坐标必须是有限且合理的数值。")
+        return value
+
+
+class GraphPositionsInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    domain_id: str = Field(..., min_length=1)
+    positions: dict[str, GraphNodePosition] = Field(
+        default_factory=dict
+    )
+
+    @field_validator("domain_id")
+    @classmethod
+    def _strip_domain_id(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("domain_id 不能为空字符串。")
+        return stripped
+
+    @field_validator("positions")
+    @classmethod
+    def _limit_positions(
+        cls, value: dict[str, GraphNodePosition]
+    ) -> dict[str, GraphNodePosition]:
+        if len(value) > MAX_GRAPH_POSITIONS:
+            raise ValueError("保存的节点位置过多。")
+        if any(
+            not entity_id or len(entity_id) > 200
+            for entity_id in value
+        ):
+            raise ValueError("实体 ID 不合法。")
+        return value
+
+
+class GraphPositionsOut(BaseModel):
+    domain_id: str
+    positions: dict[str, GraphNodePosition] = Field(
+        default_factory=dict
+    )
+    updated_at: str | None = None
 
 
 class GraphOut(BaseModel):

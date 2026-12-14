@@ -152,6 +152,19 @@ CREATE INDEX idx_domain_embeddings_model
 
 候选与领域相似阈值由 `dedupe.similarity_hint_threshold`（默认 0.90）控制，仅用于提示；精确名称/别名查重不依赖向量。向量模型未配置或调用失败时降级为纯确定性查重。
 
+#### 画布节点位置：`graph_layouts`
+
+用户手动拖拽后的画布排列，属于视图状态而非图谱事实。每个领域至多一行，整张坐标表以 JSON 保存；实体/关系变化不影响该行。前端拖拽结束时整表覆盖写入，空对象表示重置；清理浏览器数据或更换浏览器后仍可恢复。
+
+```sql
+CREATE TABLE graph_layouts (
+    domain_id           TEXT PRIMARY KEY,              -- 关联 seed_domains.id
+    positions_json      TEXT NOT NULL DEFAULT '{}',    -- { "ent_xxx": {"x": 12.5, "y": -34} } 绝对画布坐标
+    updated_at          DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (domain_id) REFERENCES seed_domains(id)
+);
+```
+
 ### 2. 溯源与校验记录表（`sources`、`evidence_links`、`fact_check_records`）
 
 满足 NFR-1 “双向抗幻觉与可溯源性”：客观信源独立成表，通过 `evidence_links` 与节点/关系多对多绑定；知识提案的用户逐字证据与联网证据也写入 `sources` / `evidence_links`。`fact_check_records` 仅为历史投喂记录保留，当前代码不再写入新记录。   
